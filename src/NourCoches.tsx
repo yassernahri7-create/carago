@@ -819,12 +819,12 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                             <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
                         </div>
                         {[
-                            [t('nav.fleet'), '#flotte'],
+                            [t('nav.fleet'), '/fleet'],
                             ...(db?.carsForSale?.length > 0 ? [[lang === 'ar' ? 'للبيع' : lang === 'fr' ? 'À VENDRE' : 'FOR SALE', '#forsale']] : []),
                             [t('nav.blog'), '/blog'],
-                            [t('nav.services'), '#services'],
-                            [t('nav.reviews'), '#avis'],
-                            [t('nav.contact'), '#contact']
+                            [t('nav.services'), '/#services'],
+                            [t('nav.reviews'), '/#avis'],
+                            [t('nav.contact'), '/contact']
                         ].map(([label, href]) => {
                             const isForSale = href === '#forsale';
                             return (
@@ -968,12 +968,12 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
                             {[
-                                [t('nav.fleet'), '#flotte', '🏎️'],
+                                [t('nav.fleet'), '/fleet', '🏎️'],
                                 ...(db?.carsForSale?.length > 0 ? [[lang === 'ar' ? 'للبيع' : lang === 'fr' ? 'VOITURES À VENDRE' : 'CARS FOR SALE', '#forsale', '🏷️']] : []),
                                 [t('nav.blog'), '/blog', '📚'],
-                                [t('nav.services'), '#services', '⚙️'],
-                                [t('nav.reviews'), '#avis', '⭐'],
-                                [t('nav.contact'), '#contact', '📍']
+                                [t('nav.services'), '/#services', '⚙️'],
+                                [t('nav.reviews'), '/#avis', '⭐'],
+                                [t('nav.contact'), '/contact', '📍']
                             ].map(([label, href, emoji]) => {
                                 const isForSale = href === '#forsale';
                                 return (
@@ -1153,7 +1153,7 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                         {/* Search CTA */}
                         <button
                             className="search-btn-field"
-                            onClick={() => document.getElementById('flotte')?.scrollIntoView({ behavior: 'smooth' })}
+                            onClick={() => window.location.href = '/fleet'}
                             style={{
                                 background: '#0055FF', color: '#fff',
                                 border: 'none', padding: '0 2rem', fontWeight: 900,
@@ -1173,7 +1173,7 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
                         {db?.carsForSale?.length > 0 && (
                             <div
-                                onClick={() => document.getElementById('forsale')?.scrollIntoView({ behavior: 'smooth' })}
+                                onClick={() => window.location.href = '/fleet#forsale'}
                                 style={{
                                     display: 'flex', alignItems: 'center', gap: '8px',
                                     background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)',
@@ -1248,321 +1248,6 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                     ))}
                 </div>
             </section>
-
-            {/* ═══════════════════ FLEET ═══════════════════ */}
-            <section id="flotte" style={{ padding: '7rem 2rem' }}>
-                <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-                    {/* Heading */}
-                    <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-                        <div style={{ color: '#0055FF', fontSize: '0.9rem', fontWeight: 700, marginBottom: '1rem' }}>— {t('fleet.title')} —</div>
-                        <h2 style={{ fontWeight: 900, fontSize: 'clamp(2rem,5vw,3.2rem)', marginBottom: '1rem' }}>
-                            {t('fleet.subtitle1')}{' '}
-                            <span style={{ background: 'linear-gradient(90deg,#0033A0,#0055FF)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{t('fleet.subtitle2')}</span>
-                        </h2>
-                        <p style={{ color: 'rgba(255,255,255,0.4)', maxWidth: 600, margin: '0 auto', lineHeight: 1.7, fontSize: '1.05rem' }}>
-                            {t('fleet.desc')}
-                        </p>
-                    </div>
-
-
-
-                    {/* Grid */}
-                    <div className="fleet-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.2rem' }}>
-                        {[...db.fleet].sort((a: any, b: any) => {
-                            const aIsPromo = db.promoCars.some((p: any) => p.name === a.name);
-                            const bIsPromo = db.promoCars.some((p: any) => p.name === b.name);
-                            if (aIsPromo && !bIsPromo) return -1;
-                            if (!aIsPromo && bIsPromo) return 1;
-                            return a.price - b.price;
-                        }).map((car: any) => {
-                            const promoData = db?.promoCars?.find((p: any) => p.id === car.id || p.name?.en === car.name?.en);
-                            const isPromo = !!promoData;
-                            const isPromoCheaper = promoData && promoData.price < car.price;
-                            const isSale = db?.carsForSale?.some((p: any) => p.id === car.id || p.name?.en === car.name?.en);
-
-                            return (
-                                <div key={car.id}
-                                    className="fleet-card"
-                                    style={{
-                                        background: '#fff', borderRadius: 16,
-                                        border: `1px solid ${hovered === car.id ? '#0055FF' : '#e8e8e8'}`,
-                                        overflow: 'hidden', cursor: 'default',
-                                        display: 'flex', flexDirection: 'column', alignItems: 'stretch',
-                                        boxShadow: hovered === car.id ? '0 8px 30px rgba(0, 85, 255,0.15)' : '0 2px 12px rgba(0,0,0,0.08)',
-                                        transition: 'all 0.3s ease',
-                                        height: '100%'
-                                    }}
-                                    onMouseEnter={() => setHovered(car.id)}
-                                    onMouseLeave={() => setHovered(null)}
-                                >
-                                    {/* Vertical layout for 4-column symmetry */}
-                                    <div className="fleet-card-img" style={{ width: '100%', height: 160, flexShrink: 0, position: 'relative', background: '#f7f7f7', overflow: 'hidden', cursor: car.img ? 'pointer' : 'default' }}
-                                        onClick={() => car.img && openGallery(car, 0)}>
-                                        {isPromo && (
-                                            <div className="promo-badge shimmer-bg" style={{
-                                                position: 'absolute', top: 12, left: -35,
-                                                background: 'linear-gradient(135deg, #0033A0 0%, #4D88FF 50%, #0033A0 100%)',
-                                                backgroundSize: '200% 100%',
-                                                color: '#fff',
-                                                fontSize: '0.65rem', fontWeight: 900,
-                                                padding: '5px 40px',
-                                                transform: 'rotate(-45deg)',
-                                                zIndex: 5, textTransform: 'uppercase', letterSpacing: 1,
-                                                boxShadow: '0 4px 15px rgba(0, 85, 255,0.4)',
-                                                pointerEvents: 'none',
-                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                animation: 'shimmer 2s infinite linear, pulse 2s infinite ease-in-out'
-                                            }}>
-                                                PROMO -40%
-                                            </div>
-                                        )}
-                                        {isSale && (
-                                            <div style={{
-                                                position: 'absolute', top: 10, right: 10,
-                                                background: 'linear-gradient(45deg, #15803d, #22c55e)',
-                                                color: '#fff', padding: '3px 10px', borderRadius: 20,
-                                                fontSize: '0.65rem', fontWeight: 900, letterSpacing: 1,
-                                                boxShadow: '0 4px 12px rgba(34,197,94,0.4)',
-                                                zIndex: 5
-                                            }}>{lang === 'ar' ? 'للبيع' : 'À VENDRE'}</div>
-                                        )}
-                                        {car.img
-                                            ? <img src={car.img.startsWith('http') ? car.img : IMAGE_BASE + car.img} alt={L(car.name)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                            : <div style={{ width: '100%', height: '100%', minHeight: 160, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ccc', fontSize: '2rem' }}>🚗</div>
-                                        }
-                                        {car.img && (
-                                            <div style={{ position: 'absolute', bottom: 6, right: 6, background: 'rgba(0,0,0,0.55)', color: '#fff', fontSize: '0.6rem', padding: '2px 6px', borderRadius: 4, fontWeight: 700 }}>
-                                                📷 {1 + (car.images?.length || 0)}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* RIGHT: Info */}
-                                    <div className="fleet-card-info" style={{ flex: 1, padding: '1rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                                        {/* Top */}
-                                        <div>
-                                            <div className="header-flex" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
-                                                <h3 style={{ fontWeight: 900, fontSize: '1.15rem', color: '#111', margin: 0, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                                                    {L(car.name)}
-                                                </h3>
-                                                <span className="avail-badge" style={{
-                                                    display: 'flex', alignItems: 'center', gap: '6px',
-                                                    background: car.count > 0 ? '#e6f4ea' : '#fce8e6',
-                                                    color: car.count > 0 ? '#137333' : '#a50e0e',
-                                                    fontSize: '0.8rem', fontWeight: 900, padding: '4px 12px', borderRadius: 20,
-                                                    border: `1px solid ${car.count > 0 ? '#ceead6' : '#fad2cf'}`,
-                                                    whiteSpace: 'nowrap', marginLeft: 6
-                                                }}>
-                                                    {car.count > 0 ? (lang === 'ar' ? 'متوفر' : lang === 'fr' ? 'Dispo' : 'Available') : (lang === 'ar' ? 'غير متوفر' : lang === 'fr' ? 'Indispo' : 'Unavailable')}
-                                                    <span style={{
-                                                        width: 8, height: 8, borderRadius: '50%',
-                                                        background: car.count > 0 ? '#137333' : '#a50e0e',
-                                                        animation: car.count > 0 ? 'pulseGreen 2s infinite' : 'none'
-                                                    }}></span>
-                                                </span>
-                                            </div>
-                                            {/* Stars */}
-                                            <div className="stars-row" style={{ color: '#0055FF', fontSize: '0.85rem', marginBottom: 8 }}>★★★★★</div>
-
-                                            {/* Quick Specs */}
-                                            <div className="specs-col" style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: '0.82rem', color: '#444', marginBottom: 10 }}>
-                                                <div>
-                                                    <span style={{ color: '#888' }}>{lang === 'ar' ? 'الوقود:' : lang === 'fr' ? 'Carburant:' : 'Fuel:'}</span>{' '}
-                                                    <strong>
-                                                        {car.fuel === 'both' || car.fuel === 'diesel_petrol'
-                                                            ? (lang === 'ar' ? 'ديزل / بنزين' : lang === 'fr' ? 'Diesel / Essence' : 'Diesel / Petrol')
-                                                            : car.fuel === 'diesel'
-                                                                ? (lang === 'ar' ? 'ديزل' : lang === 'fr' ? 'Diesel' : 'Diesel')
-                                                                : (lang === 'ar' ? 'بنزين' : lang === 'fr' ? 'Essence' : 'Petrol')}
-                                                    </strong>
-                                                </div>
-                                                {car.specs?.slice(0, 1).map((s: any) => (
-                                                    <div key={L(s.label)}><span style={{ color: '#888' }}>{L(s.label)}:</span> <strong>{L(s.value)}</strong></div>
-                                                ))}
-                                                {car.clim && <div><span style={{ color: '#888' }}>Climatisation:</span> <strong>{car.clim}</strong></div>}
-                                            </div>
-
-                                            {/* Icons: places / valises / portes */}
-                                            {(car.places || car.valises || car.portes) && (
-                                                <div className="icons-row" style={{ display: 'flex', gap: 14, fontSize: '0.78rem', color: '#555', marginBottom: 10, flexWrap: 'wrap' }}>
-                                                    {car.places && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span>👥</span> {car.places} Places</span>}
-                                                    {car.valises && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span>💼</span> {car.valises} Valises</span>}
-                                                    {car.portes && <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span>🚘</span> {car.portes} Portes</span>}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Bottom: Price + Buttons */}
-                                        <div>
-                                            <div className="price-row" style={{ marginBottom: 10 }}>
-                                                <span className="price-label" style={{ color: '#888', fontSize: '0.8rem' }}>À partir de </span>
-                                                {isPromo ? (
-                                                    <>
-                                                        <span className="price-val" style={{ fontWeight: 900, fontSize: '1.5rem', color: '#4D88FF', textShadow: '0 0 10px rgba(255,59,59,0.5)', animation: 'pulseText 2s infinite' }}>{formatPrice(promoData.price)} {currency}</span>
-                                                        <span style={{ color: '#aaa', fontSize: '0.9rem', textDecoration: 'line-through', marginLeft: 8 }}>{formatPrice(Math.round((promoData.price || car.price) / 0.6))} {currency}</span>
-                                                    </>
-                                                ) : (
-                                                    <span className="price-val" style={{
-                                                        fontWeight: 900, fontSize: '1.4rem', color: '#22c55e',
-                                                        background: 'linear-gradient(135deg, #0a1a0a, #111)',
-                                                        padding: '4px 12px', borderRadius: '10px',
-                                                        display: 'inline-block',
-                                                        boxShadow: '0 4px 12px rgba(34,197,94,0.15)',
-                                                        border: '1px solid rgba(34,197,94,0.3)'
-                                                    }}>
-                                                        {formatPrice(car.price)} <span style={{ fontSize: '0.9rem', color: '#888' }}>{currency}</span>
-                                                    </span>
-                                                )}
-                                                <span className="price-unit" style={{ color: '#888', fontSize: '0.78rem' }}> par jour</span>
-                                            </div>
-                                            <div className="btn-row" style={{ display: 'flex', gap: 8 }}>
-                                                <button
-                                                    disabled={!car.count || car.count <= 0}
-                                                    onClick={() => {
-                                                        if (!car.count || car.count <= 0) return;
-                                                        // Use promo price if available, otherwise original price
-                                                        const finalPrice = isPromoCheaper ? promoData.price : car.price;
-                                                        const bCar = { ...car, price: finalPrice };
-                                                        setBookingCar(bCar);
-                                                        syncCarUrl(bCar);
-                                                        setBookingDays(isPromo ? 5 : 1);
-                                                        setCustomerName('');
-                                                        setCustomerPhone('');
-                                                    }}
-                                                    style={{
-                                                        flex: 1, background: (!car.count || car.count <= 0) ? '#555' : '#0055FF', color: '#fff',
-                                                        border: 'none', padding: '0.65rem 1rem', borderRadius: 8,
-                                                        fontWeight: 800, fontSize: '0.88rem', cursor: (!car.count || car.count <= 0) ? 'not-allowed' : 'pointer',
-                                                        transition: 'all 0.2s', letterSpacing: 0.5,
-                                                        opacity: (!car.count || car.count <= 0) ? 0.6 : 1
-                                                    }}
-                                                    onMouseEnter={e => { if (car.count > 0) e.currentTarget.style.background = '#c00000'; }}
-                                                    onMouseLeave={e => { if (car.count > 0) e.currentTarget.style.background = '#0055FF'; }}
-                                                >
-                                                    {(!car.count || car.count <= 0) ? (lang === 'ar' ? '🚫 غير متوفر' : lang === 'fr' ? '🚫 Indisponible' : '🚫 Unavailable') : (lang === 'ar' ? 'احجز الآن' : lang === 'fr' ? 'Choisissez la date' : 'Book Now')}
-                                                </button>
-                                                {car.img && (
-                                                    <button
-                                                        onClick={() => openGallery(car, 0)}
-                                                        style={{ background: '#f5f5f5', color: '#555', border: '1px solid #ddd', padding: '0.65rem 0.9rem', borderRadius: 8, cursor: 'pointer', fontSize: '0.85rem', transition: 'all 0.2s' }}
-                                                        onMouseEnter={e => { e.currentTarget.style.background = '#fde8e8'; e.currentTarget.style.color = '#0055FF'; }}
-                                                        onMouseLeave={e => { e.currentTarget.style.background = '#f5f5f5'; e.currentTarget.style.color = '#555'; }}
-                                                        title="Voir les photos"
-                                                    >📷</button>
-                                                )}
-                                                {db?.promoCars?.some((p: any) => L(p.name) === L(car.name)) && (
-                                                    <button
-                                                        onClick={() => setShowPromoModal(true)}
-                                                        style={{ background: '#fff5f5', color: '#0055FF', border: '1px solid #fca5a5', padding: '0.65rem 0.9rem', borderRadius: 8, cursor: 'pointer', fontSize: '0.85rem', animation: 'bounceSmall 2s infinite' }}
-                                                        title="Promotion"
-                                                    >🎁</button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            </section>
-
-            {/* ═══════════════════ CARS FOR SALE ═══════════════════ */}
-            {
-                (db?.carsForSale?.length > 0) && (
-                    <section id="forsale" style={{ padding: '7rem 2rem', background: '#080808', borderTop: '1px solid rgba(34,197,94,0.08)' }}>
-                        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-                            <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-                                <div style={{ color: '#22c55e', fontSize: '0.9rem', fontWeight: 700, marginBottom: '1rem' }}>— {lang === 'ar' ? 'سيارات للبيع' : lang === 'fr' ? 'Voitures à Vendre' : 'Cars For Sale'} —</div>
-                                <h2 style={{ fontWeight: 900, fontSize: 'clamp(2rem,5vw,3.2rem)', marginBottom: '1rem' }}>
-                                    {lang === 'ar' ? 'اغتنم ' : lang === 'fr' ? 'Saisissez l\'' : 'Grab the '}
-                                    <span style={{ background: 'linear-gradient(90deg,#15803d,#22c55e)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{lang === 'ar' ? 'الفرصة' : lang === 'fr' ? 'opportunité' : 'Opportunity'}</span>
-                                </h2>
-                                <p style={{ color: 'rgba(255,255,255,0.4)', maxWidth: 600, margin: '0 auto', lineHeight: 1.7, fontSize: '1.05rem' }}>
-                                    {lang === 'ar' ? 'سيارات مستعملة بحالة ممتازة متاحة للبيع الآن. فحص تقني كامل ووثائق جاهزة.' : lang === 'fr' ? 'Véhicules d\'occasion en excellent état disponibles à la vente. Contrôle technique complet et documents prêts.' : 'Used cars in excellent condition available for sale now. Full technical inspection and documents ready.'}
-                                </p>
-                            </div>
-
-                            <div className="fleet-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.2rem' }}>
-                                {(db.carsForSale || []).map((car: any) => (
-                                    <div key={car.id}
-                                        className="fleet-card"
-                                        onClick={() => setSelectedSaleCar(car)}
-                                        style={{
-                                            background: '#111', borderRadius: 16,
-                                            border: '1px solid rgba(34,197,94,0.15)',
-                                            overflow: 'hidden', cursor: 'pointer',
-                                            display: 'flex', flexDirection: 'column',
-                                            transition: 'all 0.3s ease',
-                                        }}
-                                        onMouseEnter={e => { e.currentTarget.style.borderColor = '#22c55e'; e.currentTarget.style.boxShadow = '0 8px 30px rgba(34,197,94,0.15)'; e.currentTarget.style.transform = 'translateY(-4px)'; }}
-                                        onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(34,197,94,0.15)'; e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.transform = 'none'; }}
-                                    >
-                                        <div className="fleet-card-img" style={{ width: '100%', height: 160, flexShrink: 0, position: 'relative', background: '#0a0a0a', overflow: 'hidden' }}>
-                                            {car.img
-                                                ? <img src={car.img.startsWith('http') ? car.img : IMAGE_BASE + car.img} alt={L(car.name)} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s' }} />
-                                                : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#333', fontSize: '2rem' }}>🏷️</div>
-                                            }
-                                            {/* FOR SALE badge */}
-                                            <div style={{
-                                                position: 'absolute', top: 10, right: 10,
-                                                background: 'linear-gradient(45deg, #15803d, #22c55e)',
-                                                color: '#fff', padding: '3px 10px', borderRadius: 20,
-                                                fontSize: '0.65rem', fontWeight: 900, letterSpacing: 1,
-                                                boxShadow: '0 4px 12px rgba(34,197,94,0.4)'
-                                            }}>{lang === 'ar' ? 'للبيع' : 'À VENDRE'}</div>
-                                            {/* Year badge */}
-                                            <div style={{
-                                                position: 'absolute', bottom: 8, left: 8,
-                                                background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)',
-                                                color: '#4ade80', padding: '2px 8px', borderRadius: 6,
-                                                fontSize: '0.7rem', fontWeight: 800,
-                                            }}>{car.year}</div>
-                                        </div>
-
-                                        <div className="fleet-card-info" style={{ flex: 1, padding: '1rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                                            <div>
-                                                <h3 style={{ fontWeight: 900, fontSize: '1rem', color: '#fff', margin: '0 0 4px', textTransform: 'uppercase' }}>{L(car.name)}</h3>
-
-                                                {/* Quick specs tags */}
-                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '8px' }}>
-                                                    <span style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)', padding: '2px 6px', borderRadius: 4, fontSize: '0.65rem', color: '#4ade80', fontWeight: 700 }}>{car.km?.toLocaleString()} km</span>
-                                                    <span style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: 4, fontSize: '0.65rem', color: 'rgba(255,255,255,0.5)', fontWeight: 700 }}>{car.fuel === 'diesel' ? 'Diesel' : car.fuel === 'petrol' ? (lang === 'ar' ? 'بنزين' : 'Essence') : 'Diesel/Essence'}</span>
-                                                    <span style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: 4, fontSize: '0.65rem', color: 'rgba(255,255,255,0.5)', fontWeight: 700 }}>{car.transmission === 'auto' ? 'Auto' : (lang === 'ar' ? 'يدوي' : 'Manuelle')}</span>
-                                                </div>
-
-                                                <div style={{ display: 'flex', gap: '8px', fontSize: '0.72rem', color: 'rgba(255,255,255,0.35)', marginBottom: '8px' }}>
-                                                    {car.firstOwner && <span>👤 {lang === 'ar' ? 'مالك أول' : '1ère main'}</span>}
-                                                    {car.technicalControl && <span>✅ {lang === 'ar' ? 'فحص' : 'CT OK'}</span>}
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <div style={{ fontWeight: 900, fontSize: '1.35rem', color: '#4D88FF', marginBottom: '6px', animation: 'pulseText 2s infinite' }}>
-                                                    {car.salePrice?.toLocaleString()} <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.35)' }}>DH</span>
-                                                </div>
-                                                <button style={{
-                                                    width: '100%', background: 'linear-gradient(45deg, #0033A0, #0055FF)', color: '#fff',
-                                                    border: 'none', padding: '0.55rem', borderRadius: 8, fontWeight: 800, fontSize: '0.8rem',
-                                                    cursor: 'pointer', transition: 'all 0.2s', fontFamily: 'inherit'
-                                                }}
-                                                    onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
-                                                    onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-                                                    onClick={() => {
-                                                        setSelectedSaleCar(car);
-                                                        syncCarUrl(car);
-                                                    }}
-                                                >{lang === 'ar' ? 'عرض التفاصيل' : lang === 'fr' ? 'Voir détails' : 'View Details'}</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </section>
-                )
-            }
 
             {/* ═══════════════════ WHY US ═══════════════════ */}
             <section style={{ padding: '7rem 2rem', background: '#080808', borderTop: '1px solid rgba(255,255,255,0.03)' }}>
@@ -1780,26 +1465,6 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                     </section>
                 )
             }
-
-            {/* ═══════════════════ CONTACT + MAP ═══════════════════ */}
-            <section id="contact" style={{ padding: '7rem 2rem', maxWidth: 1000, margin: '0 auto' }}>
-                <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
-                    <div style={{ color: '#0055FF', fontSize: '0.8rem', fontWeight: 700, marginBottom: '1rem' }}>— {t('contact.title')} —</div>
-                    <h2 style={{ fontWeight: 900, fontSize: 'clamp(1.8rem,4vw,2.8rem)', marginBottom: '0.8rem' }}>{t('contact.subtitle')}</h2>
-                    <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '1.05rem' }}>
-                        {t('contact.address')}
-                    </p>
-                </div>
-                <div style={{ borderRadius: 22, overflow: 'hidden', border: '1px solid rgba(0, 85, 255,0.18)', boxShadow: '0 0 60px rgba(0,0,0,0.6)' }}>
-                    <iframe
-                        title="Localisation Saadcoches"
-                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1618.973347596041!2d-5.8124438!3d35.7529719!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xd0b817ebd4716e1%3A0xe0dd28bb15ebfce1!2sNour%20Coches!5e0!3m2!1sen!2sae!4v1700000000000!5m2!1sen!2sae"
-                        width="100%" height="420"
-                        style={{ display: 'block', border: 0, filter: 'invert(90%) hue-rotate(180deg) brightness(0.85)' }}
-                        allowFullScreen loading="lazy"
-                    />
-                </div>
-            </section>
 
             {/* ═══════════════════ FOOTER ═══════════════════ */}
             <footer style={{ background: '#050505', borderTop: '1px solid rgba(255,255,255,0.04)', padding: '3.5rem 2rem' }}>
@@ -2037,110 +1702,6 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                 )
             }
 
-            {/* ═══════════════════ CATALOG / GALLERY MODAL ═══════════════════ */}
-            {
-                galleryCar && (() => {
-                    const allImgs = [galleryCar.img, ...(galleryCar.images || [])].filter(Boolean);
-                    return allImgs.length > 0 && (
-                        <div style={{
-                            position: 'fixed', inset: 0, zIndex: 10005,
-                            background: 'rgba(0,0,0,0.97)', backdropFilter: 'blur(20px)',
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                            padding: '1rem', animation: 'fadeIn 0.25s ease',
-                        }} onClick={() => setGalleryCar(null)}>
-
-                            {/* Close Button */}
-                            <button onClick={() => setGalleryCar(null)} style={{
-                                position: 'absolute', top: '1rem', right: '1rem',
-                                background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.15)',
-                                width: 44, height: 44, borderRadius: '50%', color: '#fff',
-                                fontSize: '1.3rem', cursor: 'pointer', transition: 'all 0.2s',
-                                zIndex: 10010
-                            }} onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0, 85, 255,0.4)'; }} onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; }}>✕</button>
-
-                            {/* Car Name & Counter */}
-                            <div style={{ textAlign: 'center', marginBottom: '1rem', zIndex: 1 }} onClick={e => e.stopPropagation()}>
-                                <h2 style={{ color: '#0055FF', fontSize: '1.6rem', fontWeight: 900, margin: 0 }}>{L(galleryCar.name)}</h2>
-                                <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.85rem', marginTop: 4 }}>
-                                    {currentImgIndex + 1} / {allImgs.length} &nbsp;·&nbsp;
-                                    <span style={{ fontSize: '0.75rem' }}>← → or tap arrows to navigate</span>
-                                </div>
-                            </div>
-
-                            {/* Main Image Viewer */}
-                            <div
-                                style={{ position: 'relative', width: '100%', maxWidth: 1000, flex: '1 1 auto', maxHeight: '65vh', background: '#050505', borderRadius: 18, overflow: 'hidden', border: '1px solid rgba(0, 85, 255,0.15)', boxShadow: '0 30px 80px rgba(0,0,0,0.8)' }}
-                                onClick={e => e.stopPropagation()}
-                                onTouchStart={e => { touchStartX.current = e.touches[0].clientX; }}
-                                onTouchEnd={e => {
-                                    const diff = touchStartX.current - e.changedTouches[0].clientX;
-                                    if (Math.abs(diff) > 50) navigateGallery(diff > 0 ? 'right' : 'left', allImgs.length);
-                                }}
-                            >
-                                <img
-                                    key={currentImgIndex}
-                                    src={allImgs[currentImgIndex].startsWith('http') ? allImgs[currentImgIndex] : IMAGE_BASE + allImgs[currentImgIndex]}
-                                    alt={`${L(galleryCar.name)} - ${currentImgIndex + 1}`}
-                                    style={{
-                                        width: '100%', height: '100%', objectFit: 'contain',
-                                        animation: gallerySliding === 'right' ? 'slideOutLeft 0.2s ease' : gallerySliding === 'left' ? 'slideOutRight 0.2s ease' : 'slideIn 0.25s ease',
-                                    }}
-                                />
-
-                                {allImgs.length > 1 && (<>
-                                    <button
-                                        onClick={() => navigateGallery('left', allImgs.length)}
-                                        style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.7)', border: '1px solid rgba(255,255,255,0.1)', width: 52, height: 52, borderRadius: '50%', color: '#fff', fontSize: '1.4rem', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0, 85, 255,0.7)'; }}
-                                        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.7)'; }}
-                                    >‹</button>
-                                    <button
-                                        onClick={() => navigateGallery('right', allImgs.length)}
-                                        style={{ position: 'absolute', right: '0.8rem', top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.7)', border: '1px solid rgba(255,255,255,0.1)', width: 52, height: 52, borderRadius: '50%', color: '#fff', fontSize: '1.4rem', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0, 85, 255,0.7)'; }}
-                                        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.7)'; }}
-                                    >›</button>
-                                </>)}
-
-                                {/* Dot indicators */}
-                                {allImgs.length > 1 && (
-                                    <div style={{ position: 'absolute', bottom: '0.8rem', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 6 }}>
-                                        {allImgs.map((_: string, idx: number) => (
-                                            <div key={idx} onClick={() => setCurrentImgIndex(idx)} style={{ width: idx === currentImgIndex ? 20 : 8, height: 8, borderRadius: 4, background: idx === currentImgIndex ? '#0055FF' : 'rgba(255,255,255,0.3)', cursor: 'pointer', transition: 'all 0.3s' }} />
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Thumbnail Strip */}
-                            {allImgs.length > 1 && (
-                                <div style={{ display: 'flex', gap: '0.6rem', marginTop: '1rem', maxWidth: 1000, overflowX: 'auto', padding: '0.4rem 0', width: '100%' }} onClick={e => e.stopPropagation()}>
-                                    {allImgs.map((img: string, idx: number) => (
-                                        <img
-                                            key={idx}
-                                            src={img.startsWith('http') ? img : IMAGE_BASE + img}
-                                            alt={`Thumb ${idx}`}
-                                            onClick={() => setCurrentImgIndex(idx)}
-                                            style={{
-                                                flexShrink: 0,
-                                                width: 90, height: 62, objectFit: 'cover', borderRadius: 10, cursor: 'pointer',
-                                                border: idx === currentImgIndex ? '2.5px solid #0055FF' : '2.5px solid transparent',
-                                                opacity: idx === currentImgIndex ? 1 : 0.45,
-                                                transition: 'all 0.25s',
-                                                transform: idx === currentImgIndex ? 'scale(1.06)' : 'scale(1)',
-                                            }}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-
-                            <p style={{ color: 'rgba(255,255,255,0.2)', fontSize: '0.72rem', marginTop: '0.8rem' }}>Click outside to close</p>
-                        </div>
-                    );
-                })()
-            }
-
-
             {/* ═══════════════════ BOOKING MODAL ═══════════════════ */}
             {
                 bookingCar && (
@@ -2295,144 +1856,6 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                         </div>
                     </div>
                 )
-            }
-
-            {/* ═══════════════════ CAR FOR SALE DETAIL MODAL ═══════════════════ */}
-            {
-                selectedSaleCar && (() => {
-                    const car = selectedSaleCar;
-                    const phone = db?.socialLinks?.whatsapp || db?.phones?.phone1 || '';
-                    const msg = encodeURIComponent(lang === 'ar'
-                        ? `مرحبا! أود الاستفسار عن شراء سيارة ${typeof car.name === 'object' ? car.name.ar : car.name} (${car.year}) - ${car.salePrice?.toLocaleString()} درهم`
-                        : `Bonjour! Je suis intéressé par l'achat de ${typeof car.name === 'object' ? car.name.fr : car.name} (${car.year}) - ${car.salePrice?.toLocaleString()} DH`);
-                    const allImgs = [car.img, ...(car.images || [])].filter(Boolean);
-                    const conditionMap: any = { excellent: lang === 'ar' ? 'ممتازة' : 'Excellent', good: lang === 'ar' ? 'جيدة' : 'Bon', fair: lang === 'ar' ? 'مقبولة' : 'Correct' };
-                    return (
-                        <div style={{
-                            position: 'fixed', inset: 0, zIndex: 10020,
-                            background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(15px)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            padding: '1rem', animation: 'fadeIn 0.3s ease',
-                        }} onClick={() => setSelectedSaleCar(null)}>
-                            <div style={{
-                                background: '#111', border: '1px solid rgba(34,197,94,0.2)',
-                                borderRadius: 24, maxWidth: 800, width: '100%',
-                                position: 'relative', boxShadow: '0 30px 60px rgba(0,0,0,0.8)',
-                                maxHeight: '92vh', overflowY: 'auto',
-                                animation: 'fadeInUp 0.4s ease'
-                            }} onClick={e => e.stopPropagation()}>
-                                {/* Close */}
-                                <button onClick={() => setSelectedSaleCar(null)} style={{
-                                    position: 'absolute', top: '1rem', right: '1rem', zIndex: 10,
-                                    background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)',
-                                    width: 36, height: 36, borderRadius: '50%', color: '#fff',
-                                    fontSize: '1.1rem', cursor: 'pointer',
-                                }}>✕</button>
-
-                                {/* Hero Image */}
-                                <div style={{ position: 'relative', height: 280 }}>
-                                    {allImgs.length > 0 ? (
-                                        <img src={allImgs[0].startsWith('http') ? allImgs[0] : IMAGE_BASE + allImgs[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                    ) : (
-                                        <div style={{ width: '100%', height: '100%', background: '#0a0a0a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#333', fontSize: '4rem' }}>🏷️</div>
-                                    )}
-                                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, #111 0%, transparent 60%)' }} />
-                                    <div style={{
-                                        position: 'absolute', top: 14, left: 14,
-                                        background: 'linear-gradient(45deg, #15803d, #22c55e)',
-                                        color: '#fff', padding: '5px 14px', borderRadius: 20,
-                                        fontSize: '0.75rem', fontWeight: 900, letterSpacing: 1,
-                                    }}>{lang === 'ar' ? '🏷️ للبيع' : '🏷️ À VENDRE'}</div>
-                                    <div style={{ position: 'absolute', bottom: '1.5rem', left: '1.5rem' }}>
-                                        <div style={{ fontWeight: 900, fontSize: '1.8rem', color: '#fff', textShadow: '0 2px 10px rgba(0,0,0,0.5)' }}>{L(car.name)}</div>
-                                        <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.85rem', fontWeight: 600 }}>{car.year} · {car.engineSize || ''}</div>
-                                    </div>
-                                </div>
-
-                                {/* Content */}
-                                <div style={{ padding: '1.5rem 2rem 2rem' }}>
-                                    {/* Price banner */}
-                                    <div style={{
-                                        background: 'linear-gradient(135deg, rgba(34,197,94,0.08), rgba(34,197,94,0.02))',
-                                        border: '1px solid rgba(34,197,94,0.2)',
-                                        borderRadius: 16, padding: '1rem 1.5rem',
-                                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                                        marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem'
-                                    }}>
-                                        <div>
-                                            <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.35)', fontWeight: 800, textTransform: 'uppercase', marginBottom: 2 }}>{lang === 'ar' ? 'ثمن البيع' : 'Prix de vente'}</div>
-                                            <div style={{ fontWeight: 900, fontSize: '2rem', color: '#22c55e' }}>{car.salePrice?.toLocaleString()} <span style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.4)' }}>DH</span></div>
-                                        </div>
-                                        <a href={`https://wa.me/${phone}?text=${msg}`} target="_blank" rel="noreferrer" style={{
-                                            background: 'linear-gradient(45deg, #15803d, #22c55e)', color: '#fff',
-                                            padding: '0.8rem 1.6rem', borderRadius: 12, textDecoration: 'none',
-                                            fontWeight: 800, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px',
-                                            boxShadow: '0 8px 20px rgba(34,197,94,0.3)', transition: 'all 0.2s'
-                                        }}>
-                                            📲 {lang === 'ar' ? 'استفسر عبر واتساب' : 'Contacter via WhatsApp'}
-                                        </a>
-                                    </div>
-
-                                    {/* Description */}
-                                    {typeof car.description === 'object' && car.description[lang] && (
-                                        <p style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.8, marginBottom: '1.5rem', fontSize: '0.95rem' }}>{car.description[lang]}</p>
-                                    )}
-
-                                    {/* Spec Grid */}
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.8rem', marginBottom: '1.5rem' }}>
-                                        {[
-                                            ['📏', lang === 'ar' ? 'الكيلومتراج' : 'Kilométrage', `${car.km?.toLocaleString()} km`],
-                                            ['📅', lang === 'ar' ? 'سنة الموديل' : 'Année', car.year],
-                                            ['⚙️', lang === 'ar' ? 'ناقل الحركة' : 'Transmission', car.transmission === 'auto' ? 'Automatique' : 'Manuelle'],
-                                            ['⛽', lang === 'ar' ? 'الوقود' : 'Carburant', car.fuel === 'diesel' ? 'Diesel' : car.fuel === 'petrol' ? 'Essence' : 'Diesel/Essence'],
-                                            ['🔧', lang === 'ar' ? 'المحرك' : 'Moteur', car.engineSize || '—'],
-                                            ['✨', lang === 'ar' ? 'الحالة' : 'Condition', conditionMap[car.condition] || car.condition],
-                                            ['👤', lang === 'ar' ? 'المالك' : 'Propriétaire', car.firstOwner ? (lang === 'ar' ? 'مالك أول' : '1ère main') : (lang === 'ar' ? 'مالك ثاني+' : '2ème main+')],
-                                            ['📋', lang === 'ar' ? 'المراقبة التقنية' : 'CT', car.technicalControl ? '✅' : '❌'],
-                                            ['👥', lang === 'ar' ? 'المقاعد' : 'Places', car.places || 5],
-                                        ].map(([icon, label, value]) => (
-                                            <div key={label as string} style={{
-                                                background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)',
-                                                borderRadius: 12, padding: '0.7rem 0.8rem',
-                                            }}>
-                                                <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.3)', fontWeight: 800, marginBottom: 3 }}>{icon} {label}</div>
-                                                <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#fff' }}>{value}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    {/* Gallery thumbnails */}
-                                    {allImgs.length > 1 && (
-                                        <div style={{ marginBottom: '1.5rem' }}>
-                                            <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.3)', fontWeight: 800, marginBottom: '0.5rem' }}>📸 {lang === 'ar' ? 'صور إضافية' : 'Photos'} ({allImgs.length})</div>
-                                            <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
-                                                {allImgs.map((img: string, idx: number) => (
-                                                    <img key={idx} src={img.startsWith('http') ? img : IMAGE_BASE + img} alt="" style={{
-                                                        width: 90, height: 64, objectFit: 'cover', borderRadius: 10, flexShrink: 0,
-                                                        border: '2px solid rgba(34,197,94,0.2)', cursor: 'pointer', transition: 'all 0.2s'
-                                                    }}
-                                                        onClick={() => { openGallery({ ...car, name: car.name }, idx); setSelectedSaleCar(null); }}
-                                                        onMouseEnter={e => e.currentTarget.style.borderColor = '#22c55e'}
-                                                        onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(34,197,94,0.2)'}
-                                                    />
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* CTA Bottom */}
-                                    <a href={`https://wa.me/${phone}?text=${msg}`} target="_blank" rel="noreferrer" style={{
-                                        display: 'block', width: '100%', textAlign: 'center',
-                                        background: 'linear-gradient(45deg, #15803d, #22c55e)', color: '#fff',
-                                        padding: '0.9rem', borderRadius: 12, textDecoration: 'none',
-                                        fontWeight: 900, fontSize: '1rem',
-                                        boxShadow: '0 10px 24px rgba(34,197,94,0.25)', transition: 'all 0.2s'
-                                    }}>📲 {lang === 'ar' ? 'أتصل الآن للشراء' : lang === 'fr' ? 'Appelez maintenant pour acheter' : 'Call now to buy'}</a>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })()
             }
 
             {/* ═══════════════════ CSS KEYFRAMES & FONTS ═══════════════════ */}
@@ -2646,6 +2069,7 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                 }
 
             `}</style>
-        </div >
+
+        </div>
     );
-}
+}

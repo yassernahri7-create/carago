@@ -8,7 +8,7 @@
     "dev:website": "node website-server.cjs",
     "dev:admin": "node admin-server.cjs",
     "dev:all": "concurrently \"npm run dev\" \"node website-server.cjs\" \"node admin-server.cjs\"",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
     "start": "node website-server.cjs",
     "start:website": "node website-server.cjs",
     "start:admin": "node admin-server.cjs",

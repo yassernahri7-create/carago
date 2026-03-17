@@ -549,7 +549,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                 if (db.carsForSale?.some((c: any) => c.id === car.id)) {
                     setSelectedSaleCar(car);
                 } else {
-                    setBookingCar(car);
+                    setDetailsCar(car);
                 }
             }
         }
@@ -559,7 +559,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
         if (car && car.slug) {
             window.history.pushState(null, '', `/cars/${car.slug}`);
         } else {
-            window.history.pushState(null, '', '/');
+            window.history.pushState(null, '', '/fleet');
         }
     };
 
@@ -1205,6 +1205,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                                         const finalPrice = isPromoCheaper ? promoData.price : car.price;
                                                         const bCar = { ...car, price: finalPrice };
                                                         setDetailsCar(bCar);
+                                                        syncCarUrl(bCar);
                                                     }}
                                                     style={{
                                                         flex: 1, background: '#111', color: '#fff',
@@ -1570,10 +1571,10 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                             background: 'rgba(0,0,0,0.97)', backdropFilter: 'blur(20px)',
                             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                             padding: '1rem', animation: 'fadeIn 0.25s ease',
-                        }} onClick={() => setGalleryCar(null)}>
+                        }} onClick={() => { setGalleryCar(null); syncCarUrl(null); }}>
 
                             {/* Close Button */}
-                            <button onClick={() => setGalleryCar(null)} style={{
+                            <button onClick={() => { setGalleryCar(null); syncCarUrl(null); }} style={{
                                 position: 'absolute', top: '1rem', right: '1rem',
                                 background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.15)',
                                 width: 44, height: 44, borderRadius: '50%', color: '#fff',
@@ -1672,7 +1673,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                         background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         padding: '1.5rem', animation: 'fadeIn 0.3s ease',
-                    }} onClick={() => setDetailsCar(null)}>
+                    }} onClick={() => { setDetailsCar(null); syncCarUrl(null); }}>
 
                         <div style={{
                             background: '#111', border: '1px solid rgba(255,255,255,0.1)',
@@ -1681,7 +1682,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                             maxHeight: '90vh', overflowY: 'auto'
                         }} onClick={e => e.stopPropagation()}>
 
-                            <button onClick={() => setDetailsCar(null)} style={{
+                            <button onClick={() => { setDetailsCar(null); syncCarUrl(null); }} style={{
                                 position: 'absolute', top: '1rem', right: '1rem',
                                 background: 'rgba(255,255,255,0.05)', border: 'none',
                                 width: 36, height: 36, borderRadius: '50%', color: '#fff',
@@ -1691,10 +1692,10 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
                                 {/* Left: Image */}
                                 <div>
-                                    <div style={{ width: '100%', height: 260, borderRadius: 16, overflow: 'hidden', background: '#0a0a0a', cursor: 'pointer' }} onClick={() => { openGallery(detailsCar, 0); setDetailsCar(null); }}>
+                                    <div style={{ width: '100%', height: 260, borderRadius: 16, overflow: 'hidden', background: '#0a0a0a', cursor: 'pointer' }} onClick={() => { openGallery(detailsCar, 0); setDetailsCar(null); syncCarUrl(null); }}>
                                         <img src={detailsCar.img?.startsWith('http') ? detailsCar.img : IMAGE_BASE + detailsCar.img} alt={L(detailsCar.name)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                     </div>
-                                    <button onClick={() => { openGallery(detailsCar, 0); setDetailsCar(null); }} style={{ width: '100%', marginTop: '1rem', background: '#222', color: '#fff', border: 'none', padding: '0.7rem', borderRadius: 8, cursor: 'pointer' }}>📷 {lang === 'ar' ? 'عرض الصور' : 'Voir Photos'}</button>
+                                    <button onClick={() => { openGallery(detailsCar, 0); setDetailsCar(null); syncCarUrl(null); }} style={{ width: '100%', marginTop: '1rem', background: '#222', color: '#fff', border: 'none', padding: '0.7rem', borderRadius: 8, cursor: 'pointer' }}>📷 {lang === 'ar' ? 'عرض الصور' : 'Voir Photos'}</button>
                                 </div>
 
                                 {/* Right: Info */}

@@ -1845,6 +1845,7 @@ export default function NourCoches({ carSlug }: { carSlug?: string }) {
                                         const targetPhone = db?.socialLinks?.whatsapp || db.phones.phone1;
                                         window.open(`https://wa.me/${targetPhone}?text=${msg}`, '_blank');
                                         setBookingCar(null);
+                                        syncCarUrl(null);
                                     }}
                                     style={{ padding: '0.6rem', borderRadius: 10, border: 'none', background: 'linear-gradient(45deg,#0033A0,#0055FF)', color: '#fff', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', boxShadow: '0 6px 14px rgba(0, 85, 255,0.2)', transition: 'all 0.3s' }}
                                     onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}

@@ -16,8 +16,8 @@ Add these records:
 Create one application from `yassernahri7-create/rentalcars102` using `Docker Compose`.
 
 Environment variables:
-- `WEBSITE_PORT=3003`
-- `ADMIN_PORT=3103`
+- `WEBSITE_PORT=3009`
+- `ADMIN_PORT=3109`
 - `PRODUCT_DOMAIN=nourcoches.ibnbatoutaweb.com`
 - `ADMIN_DOMAIN=admin.nourcoches.ibnbatoutaweb.com`
 - `ADMIN_USER=admin`
@@ -30,8 +30,8 @@ Environment variables:
 ## Domain assignment in Coolify
 
 Use generated domains first. After that works, switch to:
-- website: `https://nourcoches.ibnbatoutaweb.com:3003`
-- admin: `https://admin.nourcoches.ibnbatoutaweb.com:3103`
+- website: `https://nourcoches.ibnbatoutaweb.com:3009`
+- admin: `https://admin.nourcoches.ibnbatoutaweb.com:3109`
 
 ## Storage
 

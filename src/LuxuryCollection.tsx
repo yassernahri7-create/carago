@@ -213,9 +213,9 @@ export default function LuxuryCollection() {
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <img src="/images/logo.png" alt="Nour Coches" style={{ height: scrollY > 60 ? 46 : 58, width: 'auto', transition: 'height 0.4s', filter: 'drop-shadow(0 0 12px rgba(212,175,55,0.4))' }} />
+                    <img src="/images/logo.png" alt="Saadcoches" style={{ height: scrollY > 60 ? 46 : 58, width: 'auto', transition: 'height 0.4s', filter: 'drop-shadow(0 0 12px rgba(212,175,55,0.4))' }} />
                     <div>
-                        <div style={{ fontWeight: 900, fontSize: '1rem', color: '#d4af37' }}>نور كوتشيس</div>
+                        <div style={{ fontWeight: 900, fontSize: '1rem', color: '#d4af37' }}>سعدكوشيس</div>
                         <div style={{ fontSize: '0.45rem', letterSpacing: '2px', color: 'rgba(255,255,255,0.3)', fontWeight: 700 }}>LUXURY COLLECTION</div>
                     </div>
                 </div>
@@ -251,7 +251,7 @@ export default function LuxuryCollection() {
                 {/* Hero content */}
                 <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', padding: '0 2rem' }}>
                     <div style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '4px', color: '#d4af37', marginBottom: '1.5rem', animation: 'fadeInDown 1s ease both' }}>
-                        — NOUR COCHES · LUXURY COLLECTION —
+                        — SAADCOCHES · LUXURY COLLECTION —
                     </div>
                     <h1 style={{
                         fontWeight: 900, fontSize: 'clamp(2.5rem, 8vw, 6rem)',
@@ -432,7 +432,7 @@ export default function LuxuryCollection() {
             {/* ── FOOTER ── */}
             <footer style={{ padding: '2rem', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                 <div style={{ color: 'rgba(255,255,255,0.2)', fontSize: '0.75rem' }}>
-                    © 2026 نور كوتشيس · Luxury Collection · طنجة، المغرب
+                    © 2026 سعدكوشيس · Luxury Collection · طنجة، المغرب
                 </div>
             </footer>
 

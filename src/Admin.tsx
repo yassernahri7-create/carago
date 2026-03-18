@@ -143,8 +143,8 @@ function LoginScreen({ onLogin }: { onLogin: () => Promise<void> | void }) {
                             filter: 'drop-shadow(0 0 12px rgba(0, 85, 255,0.5))',
                         }} />
                     </div>
-                    <div style={{ fontWeight: 900, fontSize: '1.6rem', color: '#0055FF', letterSpacing: '1px', lineHeight: 1.2 }}>NourCoches</div>
-                    <div style={{ fontSize: '0.65rem', letterSpacing: '4px', color: 'rgba(255,255,255,0.4)', marginTop: 8, fontWeight: 800, textTransform: 'uppercase' }}>Nourcoches - Tanger</div>
+                    <div style={{ fontWeight: 900, fontSize: '1.6rem', color: '#0055FF', letterSpacing: '1px', lineHeight: 1.2 }}>Saadcoches</div>
+                    <div style={{ fontSize: '0.65rem', letterSpacing: '4px', color: 'rgba(255,255,255,0.4)', marginTop: 8, fontWeight: 800, textTransform: 'uppercase' }}>Saadcoches - Tanger</div>
                 </div>
 
                 <div style={{

@@ -1,449 +1,81 @@
 import { useEffect, useRef, useState } from 'react';
-import { Instagram, Facebook } from 'lucide-react';
+import { Instagram, Facebook, Menu, X, ChevronDown } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import logo from './assets/logo.png';
+import { TRANSLATIONS, IMAGE_BASE, NC_API, EMPTY_DB, fetchJsonWithTimeout } from './constants';
 import g63Image from './assets/g63.png';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-
-const TRANSLATIONS = {
-    ar: {
-        dir: 'rtl',
-        font: "'Cairo', sans-serif",
-        nav: { fleet: 'الأسطول', blog: 'المدونة', services: 'الخدمات', reviews: 'الآراء', contact: 'اتصل بنا', bookNow: '📲 احجز الآن' },
-        hero: {
-            badge: '⭐⭐⭐⭐⭐ &nbsp;وكالة تأجير سيارات فاخرة وخدمة متميزة · طنجة، المغرب',
-            title1: 'استأجر ببساطة.',
-            title2: 'أسعار تنافسية، جودة عالية وخدمة مبتكرة.',
-            desc: 'في سعدكوشيس، استمتع بأفضل السيارات بأفضل الأسعار. جودة استثنائية وخدمة عملاء مصممة خصيصاً لراحتك أثناء إقامتك في طنجة.',
-            ctaBook: '📲 احجز الآن عبر واتساب',
-            ctaFleet: 'عرض أسطولنا ←',
-            stat1: 'سيارة متوفرة',
-            stat2: 'خدمة 24/7',
-            stat3: 'تقييم 5.0',
-            stat4: 'توصيل للمطار',
-            promoBadge: 'عروض حصرية 🔥',
-            available: 'متوفر:',
-            fuel: 'الوقود:',
-            diesel: 'ديزل',
-            petrol: 'بنزين'
-        },
-
-        promo: {
-            banner: '🎁 عرض خاص: انقر لرؤية العروض ({cars}) للإيجار بخصومات تصل إلى 50%!',
-            modalTitle: 'سيارات العرض الترويجي',
-            modalDesc: 'تستفيد هذه السيارات من خصم خاص يصل إلى 50% عند استئجارها لمدة تزيد عن 5 أيام. اغتنم الفرصة الآن!',
-            badge: '🎁 عرض خاص',
-            ribbon: 'سيارة يشملها العرض الترويجي! انقر للحجز المخفض.',
-        },
-        fleet: {
-            title: 'أسطولنا',
-            subtitle1: 'اختر سيارتك ',
-            subtitle2: 'المثالية',
-            desc: 'تشكيلة واسعة من أكثر من 50 سيارة متوفرة من علامات متميزة كـ (أودي، رينج روفر، سيات، بيجو، داسيا والمزيد)، مجهزة لضمان الراحة التامة على شوارع طنجة.',
-            priceFrom: 'ابتداءً من',
-            perDay: 'درهم / يوم',
-            book: '📲 احجز السيارة',
-            photos: '📷 صور',
-            stock: 'متوفر',
-            outOfStock: 'نفدت الكمية',
-            beforeDiscount: 'درهم / يوم (قبل الخصم)',
-            available: 'متوفر:',
-            fuelDiesel: 'ديزل',
-            fuelPetrol: 'بنزين'
-        },
-
-        whyUs: {
-            title: 'لماذا نحن؟',
-            subtitle1: 'قيادة مبتكرة',
-            subtitle2: 'بأفضل الأسعار',
-            desc: 'في سعدكوشيس، نقدم لك مزيجاً متكاملاً من السيارات الاستثنائية، الأسعار التنافسية، وخدمة العملاء المبتكرة. كل مركبة في أسطولنا تعكس التزامنا بأعلى معايير الجودة لضمان تجربة لا مثيل لها.',
-            cta: 'تواصل معنا 📞',
-            cars: 'سيارة متاحة',
-            clients: 'عميل سعيد',
-            support: 'دعم العملاء',
-            rating: 'التقييم العام'
-        },
-        services: { title: 'خدماتنا', subtitle1: 'خدمة ', subtitle2: 'استثنائية' },
-        process: { title: 'كيف تعمل؟', subtitle1: 'عملية بسيطة في ', subtitle2: '3 خطوات' },
-        faq: { title: 'الأسئلة الشائعة', subtitle1: 'لديك سؤال؟ ', subtitle2: 'إليك الإجابات' },
-        footer: {
-            about: 'سعدكوشيس الرائدة في تأجير السيارات الفاخرة والاقتصادية في طنجة. نلتزم بتقديم أفضل تجربة لعملائنا منذ عام 2019.',
-            quickLinks: 'روابط سريعة',
-            contact: 'معلومات الاتصال',
-            rights: 'جميع الحقوق محفوظة'
-        },
-        cta: {
-            title1: 'هل أنت جاهز لتجربة ',
-            title2: 'سيارتك',
-            title3: '؟',
-            desc: 'احجز من خلال الواتساب بضغطة زر. نضمن لك السرعة في الاستجابة والتوصيل المجاني داخل طنجة.',
-        },
-        contact: {
-            title: 'مقرنا',
-            subtitle: 'وكالتنا في طنجة',
-            address: '📍 Tanger jirrari 1'
-
-        },
-        booking: {
-            title: 'حجز سيارة',
-            name: 'الاسم الكامل',
-            namePlh: 'مثلاً: محمد العربي',
-            phone: 'رقم الهاتف (واتساب)',
-            phonePlh: 'مثلاً: 0612345678',
-            days: 'عدد أيام الإيجار',
-            total: 'المبلغ الإجمالي التقريبي',
-            submit: 'إرسال الطلب عبر واتساب 🚀',
-            error: 'يرجى ملء جميع الخانات',
-            whatsapp: "مرحباً تانجيرينو كار!\n\nأود حجز سيارة: {car}\nالاسم الكامل: {name}\nرقم الهاتف: {phone}\nتاريخ الاستلام: {startDate}\nتاريخ الإرجاع: {endDate}\nمدة الإيجار: {days} يوم\nالمبلغ الإجمالي: {price} درهم\n\nبانتظار تأكيدكم.",
-            generic: 'طلب حجز عام (تواصل معي)',
-            startDate: 'تاريخ الاستلام',
-            endDate: 'تاريخ الإرجاع (تلقائي)',
-            daysLabel: 'عدد الأيام'
-        }
-    },
-
-    fr: {
-        dir: 'ltr',
-        font: "'Inter', sans-serif",
-        nav: { fleet: 'Flotte', blog: 'Blog', services: 'Services', reviews: 'Avis', contact: 'Contact', bookNow: '📲 Réserver' },
-        hero: {
-            badge: '⭐⭐⭐⭐⭐ &nbsp;Location de voitures de luxe & service client exceptionnel · Tanger, Maroc',
-            title1: 'Louez simplement.',
-            title2: 'Prix Imbattables, Qualité Irréprochable & Service Innovant.',
-            desc: 'Chez Saadcoches, profitez des meilleures voitures au meilleur prix. Une qualité exceptionnelle et un service client sur-mesure pour votre séjour à Tanger.',
-            ctaBook: '📲 Réserver via WhatsApp',
-            ctaFleet: 'Voir notre flotte ←',
-            stat1: 'Voitures dispos',
-            stat2: 'Service 24/7',
-            stat3: 'Note 5.0 ⭐',
-            stat4: 'Livraison Aéroport',
-            promoBadge: 'OFFRES EXCLUSIVES 🔥',
-            available: 'Dispo:',
-            fuel: 'Carburant:',
-            diesel: 'Diesel',
-            petrol: 'Essence'
-        },
-
-        promo: {
-            banner: '🎁 Offre spéciale: Cliquez pour voir les offres ({cars}) avec jusqu\'à 50% de réduction!',
-            modalTitle: 'Véhicules en Promotion',
-            modalDesc: "Ces véhicules bénéficient d'une réduction spéciale allant jusqu'à 50% pour les locations de plus de 5 jours.",
-            badge: '🎁 OFFRE SPÉCIALE',
-            ribbon: 'Véhicule en promotion! Cliquez pour réserver à prix réduit.',
-        },
-        fleet: {
-            title: 'NOTRE FLOTTE',
-            subtitle1: 'Choisissez votre voiture ',
-            subtitle2: 'Idéale',
-            desc: 'Large choix de plus de 50 véhicules disponibles parmi des marques premium (Audi, Range Rover, Seat, Peugeot, Dacia...).',
-            priceFrom: 'À partir de',
-            perDay: 'DH / Jour',
-            book: '📲 Réserver',
-            photos: '📷 Photos',
-            stock: 'Dispo',
-            outOfStock: 'Épuisé',
-            beforeDiscount: 'DH / Jour (Avant remise)',
-            available: 'Dispo:',
-            fuelDiesel: 'Diesel',
-            fuelPetrol: 'Essence'
-        },
-        whyUs: {
-            title: 'POURQUOI NOUS?',
-            subtitle1: 'Innovation &',
-            subtitle2: 'Qualité Premium',
-            desc: 'Chez Saadcoches, nous redéfinissons la location de voitures avec des véhicules d\'exception à des prix imbattables. Notre service innovant et notre exigence de qualité supérieure vous garantissent une expérience mémorable.',
-            cta: 'Contactez-nous 📞',
-            cars: 'Voitures dispos',
-            clients: 'Clients satisfaits',
-            support: 'Support 24/7',
-            rating: 'Note globale'
-        },
-        services: { title: 'NOS SERVICES', subtitle1: 'Service ', subtitle2: 'Exceptionnel' },
-        process: { title: 'COMMENT ÇA MARCHE?', subtitle1: 'Processus simple en ', subtitle2: '3 Étapes' },
-        faq: { title: 'FAQ', subtitle1: 'Une question? ', subtitle2: 'Nos réponses' },
-        footer: {
-            about: 'Saadcoches, leader de la location de voitures à Tanger. Engagement qualité et innovation depuis 2019.',
-            quickLinks: 'Liens Rapides',
-            contact: 'Informations',
-            rights: 'Tous droits réservés'
-        },
-        cta: {
-            title1: 'Prêt à choisir votre ',
-            title2: 'véhicule',
-            title3: ' ?',
-            desc: 'Réservez via WhatsApp en un clic. Réponse rapide et livraison gratuite sur Tanger.',
-        },
-        contact: {
-            title: 'NOTRE SIÈGE',
-            subtitle: 'Agence à Tanger',
-            address: '📍 Tanger jirrari 1'
-
-        },
-        booking: {
-            title: 'Réserver un véhicule',
-            name: 'Nom complet',
-            namePlh: 'Ex: Jean Dupont',
-            phone: 'Téléphone (WhatsApp)',
-            phonePlh: 'Ex: +212 6...',
-            days: 'Durée (jours)',
-            total: 'Montant total estimé',
-            submit: 'Envoyer via WhatsApp 🚀',
-            error: 'Veuillez remplir tous les champs',
-            whatsapp: "Bonjour Saadcoches !\n\nJe souhaite réserver : {car}\nNom : {name}\nTéléphone : {phone}\nDate de départ : {startDate}\nDate de retour : {endDate}\nDurée : {days} jours\nTotal : {price} DH\n\nEn attente de confirmation.",
-            generic: 'Demande de réservation',
-            startDate: 'Date de départ',
-            endDate: 'Date de retour (auto)',
-            daysLabel: 'Durée (jours)'
-        }
-    },
-
-    en: {
-        dir: 'ltr',
-        font: "'Inter', sans-serif",
-        nav: { fleet: 'Fleet', blog: 'Blog', services: 'Services', reviews: 'Reviews', contact: 'Contact', bookNow: '📲 Book Now' },
-        hero: {
-            badge: '⭐⭐⭐⭐⭐ &nbsp;Luxury Car Rental & Premier Customer Service · Tangier, Morocco',
-            title1: 'Rent simply.',
-            title2: 'Unbeatable Prices, Premium Quality & Innovative Service.',
-            desc: 'At Saadcoches, experience the best cars at the best rates. Exceptional quality and tailored customer service for your stay in Tangier.',
-            ctaBook: '📲 Book via WhatsApp',
-            ctaFleet: 'View our fleet ←',
-            stat1: 'Cars available',
-            stat2: 'Always available',
-            stat3: 'Client reviews',
-            stat4: 'Airport'
-        },
-        promo: {
-            banner: '🎁 Special Offer: Click to see deals ({cars}) with up to 50% discount!',
-            modalTitle: 'Promotional Vehicles',
-            modalDesc: 'These vehicles benefit from a special discount of up to 50% for rentals longer than 5 days.',
-            badge: '🎁 SPECIAL OFFER',
-            ribbon: 'Promotional vehicle! Click for discounted booking.',
-        },
-        fleet: {
-            title: 'OUR FLEET',
-            subtitle1: 'Choose your ',
-            subtitle2: 'Perfect car',
-            desc: 'Wide selection of over 50 vehicles from premium brands (Audi, Range Rover, Seat, Peugeot, Dacia...).',
-            priceFrom: 'Starting at',
-            perDay: 'DH / Day',
-            book: '📲 Book Now',
-            photos: '📷 Photos',
-            stock: 'In Stock',
-            outOfStock: 'Sold Out',
-            beforeDiscount: 'DH / Day (Before disc.)'
-        },
-        whyUs: {
-            title: 'WHY US?',
-            subtitle1: 'Innovative Drive &',
-            subtitle2: 'Premium Quality',
-            desc: 'At Saadcoches, we deliver outstanding cars at unbeatable prices, backed by innovative customer service and top-tier quality standards to ensure your journey is perfect.',
-            cta: 'Contact Us 📞',
-            cars: 'Available cars',
-            clients: 'Happy clients',
-            support: '24/7 Support',
-            rating: 'Overall rating'
-        },
-        services: { title: 'OUR SERVICES', subtitle1: 'Exceptional ', subtitle2: 'Service' },
-        process: { title: 'HOW IT WORKS', subtitle1: 'Simple process in ', subtitle2: '3 Steps' },
-        faq: { title: 'FAQ', subtitle1: 'Any questions? ', subtitle2: 'Our answers' },
-        footer: {
-            about: 'Saadcoches, the leading premium and economy car rental agency in Tangier. Committed to excellence and innovation since 2019.',
-            quickLinks: 'Quick Links',
-            contact: 'Contact Info',
-            rights: 'All rights reserved'
-        },
-        cta: {
-            title1: 'Ready to drive away in your ',
-            title2: 'perfect car',
-            title3: '?',
-            desc: 'Book via WhatsApp in one click. Fast response and free delivery in Tangier.',
-        },
-        contact: {
-            title: 'OUR OFFICE',
-            subtitle: 'Agency in Tangier',
-            address: '📍 Tanger jirrari 1'
-
-        },
-        booking: {
-            title: 'Book a Car',
-            name: 'Full Name',
-            namePlh: 'Ex: John Doe',
-            phone: 'Phone Number (WhatsApp)',
-            phonePlh: 'Ex: +212 6...',
-            days: 'Rental days',
-            total: 'Estimated total',
-            submit: 'Send via WhatsApp 🚀',
-            error: 'Please fill all fields',
-            whatsapp: "Hello Saadcoches!\n\nI want to book: {car}\nFull name: {name}\nPhone: {phone}\nStart Date: {startDate}\nEnd Date: {endDate}\nDuration: {days} days\nTotal: {price} DH\n\nWaiting for confirmation.",
-            generic: 'General booking request',
-            startDate: 'Start Date',
-            endDate: 'Return Date (auto)',
-            daysLabel: 'Number of days'
-        }
-    }
-};
-
-
-const SERVICES = [
-    {
-        icon: '🛫',
-        title: { ar: 'توصيل للمطار', fr: 'Transfert Aéroport', en: 'Airport Transfer' },
-        desc: { ar: 'سيارتك تنتظرك بمجرد وصولك إلى مطار طنجة ابن بطوطة الدولي.', fr: 'Votre voiture vous attend dès votre arrivée à l\'aéroport Tanger Ibn Battuta.', en: 'Your car awaits you as soon as you arrive at Tangier Ibn Battuta Airport.' }
-    },
-    {
-        icon: '🏠',
-        title: { ar: 'توصيل للمنزل أو الفندق', fr: 'Livraison à Domicile', en: 'Home Delivery' },
-        desc: { ar: 'نحن نقوم بتوصيل واستلام السيارة من مكانك مباشرة، مجانًا.', fr: 'Nous livrons et récupérons le véhicule directement chez vous, gratuitement.', en: 'We deliver and pick up the vehicle directly at your location, for free.' }
-    },
-    {
-        icon: '📞',
-        title: { ar: 'دعم على مدار الساعة 24/7', fr: 'Support 24/7', en: '24/7 Support' },
-        desc: { ar: 'فريق متخصص متاح في أي وقت للرد على جميع استفساراتك واحتياجاتك.', fr: 'Une équipe dédiée disponible à tout moment pour répondre à vos besoins.', en: 'A dedicated team available at any time to answer your needs.' }
-    },
-    {
-        icon: '🛡️',
-        title: { ar: 'تأمين شامل', fr: 'Assurance Tous Risques', en: 'Full Insurance' },
-        desc: { ar: 'جميع سياراتنا مغطاة بتأمين شامل يضمن لك الانطلاق براحة بال وموثوقية.', fr: 'Tous nos véhicules sont couverts par une assurance tous risques pour votre sérénité.', en: 'All our vehicles are covered by full insurance for your peace of mind.' }
-    },
-    {
-        icon: '🧳',
-        title: { ar: 'باقات للإيجار الممتد', fr: 'Location Longue Durée', en: 'Long Term Rental' },
-        desc: { ar: 'أسعار مميزة وخصومات كبيرة لأي إيجار يتجاوز الأسبوع لتوفير أكبر.', fr: 'Tarifs spéciaux et remises importantes pour les locations de plus d\'une semaine.', en: 'Special rates and significant discounts for rentals over one week.' }
-    },
-    {
-        icon: '🌟',
-        title: { ar: 'خدمة كبار الشخصيات VIP', fr: 'Service VIP', en: 'VIP Service' },
-        desc: { ar: 'استقبال شخصي استثنائي، سائق خاص، ورحلات نقل عند الطلب لراحة مطلقة.', fr: 'Accueil personnalisé, chauffeur privé et transferts sur demande.', en: 'Personalized welcome, private driver, and transfers on request.' }
-    },
-];
-
-const TESTIMONIALS = [
-    {
-        name: { ar: 'كريم ب.', fr: 'Karim B.', en: 'Karim B.' },
-        city: { ar: 'الدار البيضاء', fr: 'Casablanca', en: 'Casablanca' },
-        stars: 5,
-        text: { ar: 'خدمة لا تشوبها شائبة، سيارة الداسيا كانت في حالة ممتازة. التسليم للفندق خلال 20 دقيقة.', fr: 'Service impeccable, la Dacia était en excellent état. Livraison à l\'hôtel en 20 min.', en: 'Impeccable service, the Dacia was in excellent condition. Delivery to the hotel in 20 min.' }
-    },
-    {
-        name: { ar: 'صوفيا م.', fr: 'Sofia M.', en: 'Sofia M.' },
-        city: { ar: 'الرباط', fr: 'Rabat', en: 'Rabat' },
-        stars: 5,
-        text: { ar: 'رينج روفر كانت مذهلة! الأسعار معقولة جداً بالنسبة لجودة الخدمة. تانجيرينو كار وكالة موثوقة حقاً.', fr: 'La Range Rover était magnifique! Prix très corrects pour la qualité.', en: 'The Range Rover was amazing! Prices are very reasonable for the quality.' }
-    },
-];
-
-const PROCESS = [
-    {
-        step: '01',
-        title: { ar: 'اختر سيارتك', fr: 'Choisissez', en: 'Choose' },
-        desc: { ar: 'استكشف أسطولنا المتميز واختر سيارة أحلامك من بين أكثر من 50 سيارة.', fr: 'Explorez notre flotte et choisissez votre voiture de rêve.', en: 'Explore our fleet and choose your dream car.' }
-    },
-    {
-        step: '02',
-        title: { ar: 'تواصل معنا', fr: 'Contactez-nous', en: 'Contact Us' },
-        desc: { ar: 'راسلنا عبر واتساب لتأكيد التواريخ وحجز سيارتك.', fr: 'Contactez-nous sur WhatsApp pour confirmer les dates.', en: 'Message us on WhatsApp to confirm dates.' }
-    },
-    {
-        step: '03',
-        title: { ar: 'استلم المفاتيح', fr: 'Récupérez', en: 'Collect' },
-        desc: { ar: 'سنسلمك المفاتيح في المطار أو الفندق. عِش تجربة VIP.', fr: 'Clés remises à l\'aéroport ou à l\'hôtel. Vivez l\'expérience VIP.', en: 'Keys delivered at the airport or hotel. Live the VIP experience.' }
-    },
-];
-
-const FAQS = [
-    {
-        q: { ar: 'هل التأمين مشمول في السعر؟', fr: 'L\'assurance est-elle incluse?', en: 'Is insurance included?' },
-        a: { ar: 'نعم، جميع أسعارنا تشمل تأميناً شاملاً لضمان راحة بالك التامة.', fr: 'Oui, tous nos prix incluent une assurance tous risques.', en: 'Yes, all our prices include full insurance.' }
-    },
-    {
-        q: { ar: 'هل هناك حد أدنى للعمر للإيجار؟', fr: 'Quel est l\'âge minimum?', en: 'What is the minimum age?' },
-        a: { ar: 'الحد الأدنى هو 21 عاماً، مع رخصة قيادة صالحة لمدة عامين على الأقل.', fr: 'L\'âge minimum est de 21 ans avec 2 ans de permis.', en: 'Minimum age is 21 with 2 years of driving license.' }
-    },
-];
-
-/* ─── SCROLL EVENTS & DATA FETCHING ─── */
-function CarImageSlider({ mainImg, extraImages }: { mainImg: string, extraImages?: string[] }) {
-    const allImages = [mainImg, ...(extraImages || [])].filter(Boolean);
-    const [index, setIndex] = useState(0);
-
-    useEffect(() => {
-        if (allImages.length <= 1) return;
-        const itv = setInterval(() => {
-            setIndex(prev => (prev + 1) % allImages.length);
-        }, 3000); // cycle every 3 seconds
-        return () => clearInterval(itv);
-    }, [allImages.length]);
+const CarImageSlider = ({ images, initialIndex = 0 }: { images: string[], initialIndex?: number }) => {
+    const [idx, setIdx] = useState(initialIndex);
+    if (!images || images.length === 0) return null;
+    
+    const next = () => setIdx((idx + 1) % images.length);
+    const prev = () => setIdx((idx - 1 + images.length) % images.length);
 
     return (
-        <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-            {allImages.map((src, i) => (
-                <img
-                    key={src}
-                    src={src.startsWith('http') ? src : IMAGE_BASE + src}
-                    alt="car"
-                    style={{
-                        position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover',
-                        opacity: i === index ? 1 : 0,
-                        transition: 'opacity 1s ease-in-out',
-                    }}
-                />
-            ))}
+        <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: '#000' }}>
+            <img 
+                src={images[idx]} 
+                alt="Car" 
+                style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'opacity 0.5s' }} 
+            />
+            {images.length > 1 && (
+                <>
+                    <button onClick={prev} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.5)', color: '#fff', border: 'none', borderRadius: '50%', width: 40, height: 40, cursor: 'pointer' }}>
+                        <ChevronLeft size={20} />
+                    </button>
+                    <button onClick={next} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.5)', color: '#fff', border: 'none', borderRadius: '50%', width: 40, height: 40, cursor: 'pointer' }}>
+                        <ChevronRight size={20} />
+                    </button>
+                    <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.6)', color: '#fff', padding: '4px 12px', borderRadius: 20, fontSize: '0.75rem' }}>
+                        {idx + 1} / {images.length}
+                    </div>
+                </>
+            )}
         </div>
     );
-}
-
-const NC_API = '/api';
-const IMAGE_BASE = '';
-const EMPTY_DB = { fleet: [], promoCars: [], carsForSale: [], phones: { phone1: '', phone2: '', phone3: '' } };
-
-const fetchJsonWithTimeout = async (url: string, timeoutMs = 8000) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-        const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-    } finally {
-        clearTimeout(timer);
-    }
 };
 
 export default function FleetPage({ carSlug }: { carSlug?: string }) {
-    const [scrollY, setScrollY] = useState(0);
     const [navSolid, setNavSolid] = useState(false);
     const [navVisible, setNavVisible] = useState(true);
     const lastScrollY = useRef(0);
+
     const [hovered, setHovered] = useState<number | null>(null);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    
+    // Data & Content States
+    const [db, setDb] = useState<any>(EMPTY_DB);
+    const [lang, setLang] = useState<'ar' | 'fr' | 'en'>(() => {
+        const saved = localStorage.getItem('nc_lang');
+        if (saved && (saved === 'ar' || saved === 'fr' || saved === 'en')) return saved as any;
+        const browserLang = navigator.language.toLowerCase();
+        if (browserLang.startsWith('ar')) return 'ar';
+        if (browserLang.startsWith('fr')) return 'fr';
+        return 'en';
+    });
+    const [currency] = useState<'DH' | 'EUR'>('DH');
+    const [eurRate, setEurRate] = useState<number>(10.8);
+
     const [showPromoModal, setShowPromoModal] = useState(false);
     const [selectedSaleCar, setSelectedSaleCar] = useState<any>(null);
     const [galleryCar, setGalleryCar] = useState<any>(null);
     const [detailsCar, setDetailsCar] = useState<any>(null);
     const [bookingCar, setBookingCar] = useState<any>(null);
+    const [currentImgIndex, setCurrentImgIndex] = useState(0);
+
+    // Booking Form States
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [bookingDays, setBookingDays] = useState(1);
-    const [currentImgIndex, setCurrentImgIndex] = useState(0);
-    const [gallerySliding, setGallerySliding] = useState<'left' | 'right' | null>(null);
-    const touchStartX = useRef<number>(0);
     const [bookingStartDate, setBookingStartDate] = useState(() => {
         const d = new Date(); d.setDate(d.getDate() + 1);
         return d.toISOString().split('T')[0];
     });
-    const [bookingAge, setBookingAge] = useState('24');
-    const [db, setDb] = useState<any>(null);
-    const [lang, setLang] = useState<'ar' | 'fr' | 'en'>(() => {
-        const saved = localStorage.getItem('nc_lang');
-        if (saved && (saved === 'ar' || saved === 'fr' || saved === 'en')) return saved as any;
 
-        // Auto-detect browser language
-        const browserLang = navigator.language.toLowerCase();
-        if (browserLang.startsWith('ar')) return 'ar';
-        if (browserLang.startsWith('fr')) return 'fr';
-        // Default to English if not Arabic or French
-        return 'en';
-    });
-    const [currency, setCurrency] = useState<'MAD' | 'EUR'>('MAD');
-    const [eurRate, setEurRate] = useState<number>(10.8);
+    const [gallerySliding, setGallerySliding] = useState<'left' | 'right' | null>(null);
+    const touchStartX = useRef<number>(0);
 
     useEffect(() => {
         fetch('https://open.er-api.com/v6/latest/EUR')
@@ -456,9 +88,6 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
         if (currency === 'EUR') return Math.round(price / eurRate).toString();
         return price.toString();
     };
-
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const heroRef = useRef<HTMLDivElement>(null);
 
 
     const t = (path: string) => {
@@ -564,22 +193,15 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
     };
 
     useEffect(() => {
-        // Scroll logic (Smart Navbar: hide on scroll down, show on scroll up)
         const onScroll = () => {
             const currentScrollY = window.scrollY;
-
-            // Solid background check
             setNavSolid(currentScrollY > 80);
-
-            // Visibility check (hide if scrolling down and past threshold)
             if (currentScrollY > lastScrollY.current && currentScrollY > 120) {
                 setNavVisible(false);
             } else {
                 setNavVisible(true);
             }
-
             lastScrollY.current = currentScrollY;
-            setScrollY(currentScrollY);
         };
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
@@ -710,362 +332,105 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                 willChange: 'transform'
             }} />
             {/* Removed dbError banner */}
-            <nav style={{
-                position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9991,
-                background: navSolid ? 'rgba(8,8,8,0.97)' : 'transparent',
-                backdropFilter: navSolid ? 'blur(24px)' : 'none',
-                borderBottom: navSolid ? '1px solid rgba(0, 85, 255,0.12)' : 'none',
-                transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+            {/* ═══════════════════ NAVIGATION ═══════════════════ */}
+            <nav className={`smart-nav ${navSolid ? 'solid' : ''} ${!navVisible ? 'hidden' : ''} premium-glass`} style={{
+                position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
+                transition: 'all 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
+                padding: navSolid ? '0.7rem 0' : '1.2rem 0',
+                background: navSolid ? 'rgba(5,5,5,0.9)' : 'transparent',
+                backdropFilter: 'blur(20px)',
+                borderBottom: navSolid ? '1px solid rgba(255,255,255,0.08)' : 'none',
                 transform: navVisible ? 'translateY(0)' : 'translateY(-100%)',
                 opacity: navVisible ? 1 : 0
             }}>
-                {/* PROMOTION BANNER */}
-                {
-                    db?.promoCars?.length > 0 && (
-                        <div onClick={() => setShowPromoModal(true)} style={{
-                            background: 'linear-gradient(90deg, #0033A0, #4D88FF, #0055FF, #4D88FF, #0033A0)',
-                            backgroundSize: '200%', animation: 'shimmer 4s linear infinite',
-                            color: '#000', textAlign: 'center',
-                            padding: '0.8rem 1rem',
-                            fontSize: '1rem', fontWeight: 900,
-                            cursor: 'pointer',
-                            position: 'relative',
-                            overflow: 'hidden',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '1rem',
-                            boxShadow: '0 4px 30px rgba(0, 85, 255,0.3)',
-                        }}>
-                            <div style={{
-                                background: '#000', color: '#0055FF',
-                                padding: '0.2rem 0.6rem', borderRadius: '4px',
-                                fontSize: '0.7rem', textTransform: 'uppercase',
-                                animation: 'glow 1.5s ease-in-out infinite',
-                                whiteSpace: 'nowrap'
-                            }}>
-                                {lang === 'ar' ? 'عروض حصرية' : 'OFFRES EXCLUSIVES'}
-                            </div>
-
-                            <div style={{
-                                display: 'flex',
-                                whiteSpace: 'nowrap',
-                                animation: 'marquee 12s linear infinite'
-                            }}>
-                                {t('promo.banner').replace('{cars}', db.promoCars.map((c: any) => `🎁 ${L(c.name).split(' ')[0]}`).join(' ، '))}
-                            </div>
-
-
-                            <div style={{ fontSize: '1.2rem', animation: 'bounceSmall 2s infinite' }}>
-                                {t('dir') === 'rtl' ? '←' : '→'}
-                            </div>
-                        </div>
-                    )
-                }
-
-
-                <div style={{ maxWidth: 1200, margin: '0 auto', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2rem', height: navSolid ? '70px' : '88px', transition: 'all 0.45s ease' }}>
-                    {/* Logo */}
-                    <a href="#" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <div style={{ maxWidth: 1400, margin: '0 auto', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2rem' }}>
+                    
+                    {/* Brand */}
+                    <a href="/" style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', textDecoration: 'none' }}>
                         <div style={{
-                            position: 'relative',
-                            width: navSolid ? 45 : 60,
-                            height: navSolid ? 45 : 60,
-                            transition: 'all 0.45s cubic-bezier(0.4, 0, 0.2, 1)',
-                            flexShrink: 0,
-                            borderRadius: '12px',
-                            padding: '2px',
-                            background: 'rgba(255,255,255,0.03)',
-                            border: '1px solid rgba(0, 85, 255,0.2)',
-                            boxShadow: navSolid ? '0 4px 15px rgba(0,0,0,0.4)' : 'none',
-                            overflow: 'hidden'
-
+                            width: navSolid ? 42 : 50, height: navSolid ? 42 : 50,
+                            background: 'rgba(255,255,255,0.03)', borderRadius: 12, padding: 2,
+                            border: '1px solid rgba(0, 85, 255, 0.2)', transition: 'all 0.4s'
                         }}>
-                            <img
-                                src={logo}
-                                alt="Saadcoches Logo"
-                                style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    objectFit: 'contain',
-                                    filter: 'drop-shadow(0 4px 12px rgba(0, 85, 255,0.3))',
-                                    transition: 'transform 0.3s ease'
-                                }}
-                                onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.08)'}
-                                onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-                            />
+                            <img src={logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                         </div>
-                        {/* Brand Name - Hidden on mobile if logo is too big */}
-                        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                            <div style={{ fontWeight: 900, fontSize: '1.25rem', letterSpacing: '0.5px', color: '#0055FF', lineHeight: 1.2 }}>{lang === 'ar' ? 'سعدكوشيس' : 'Saadcoches'}</div>
-                            <div style={{ fontSize: '0.52rem', letterSpacing: '2px', color: 'rgba(255,255,255,0.4)', marginTop: 1, fontWeight: 700, textTransform: 'uppercase' }}>Luxury Car Rental - Tanger</div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <div style={{ fontWeight: 900, fontSize: '1.2rem', color: '#0055FF', lineHeight: 1 }}>Saadcoches</div>
+                            <div style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.4)', letterSpacing: 1.5, textTransform: 'uppercase', marginTop: 3 }}>Luxury Rental</div>
                         </div>
                     </a>
 
-                    {/* Desktop Nav */}
-                    <div className="desktop-nav" style={{
-                        display: 'flex',
-                        gap: 'clamp(0.5rem, 1.5vw, 1.5rem)',
-                        alignItems: 'center',
-                        flexShrink: 0
-                    }}>
-                        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                            <a href={IG} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.6)', transition: 'color 0.3s' }} onMouseEnter={e => e.currentTarget.style.color = '#0055FF'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
-                                <Instagram size={20} />
-                            </a>
-                            <a href={FB} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.6)', transition: 'color 0.3s' }} onMouseEnter={e => e.currentTarget.style.color = '#0055FF'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
-                                <Facebook size={20} />
-                            </a>
-                            <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
-                        </div>
-                        {[
-                            [t('nav.fleet'), '/fleet'],
-                            ...(db?.carsForSale?.length > 0 ? [[lang === 'ar' ? 'للبيع' : lang === 'fr' ? 'À VENDRE' : 'FOR SALE', '#forsale']] : []),
-                            [t('nav.blog'), '/blog'],
-                            [t('nav.services'), '/#services'],
-                            [t('nav.reviews'), '/#avis'],
-                            [t('nav.contact'), '/contact']
-                        ].map(([label, href]) => {
-                            const isForSale = href === '#forsale';
-                            return (
-                                <a key={label} href={href} style={{
-                                    color: isForSale ? '#4ade80' : 'rgba(255,255,255,0.6)', textDecoration: 'none',
-                                    fontSize: '0.9rem', fontWeight: isForSale ? 900 : 600, transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-                                    display: 'flex', alignItems: 'center', gap: '6px',
-                                    padding: isForSale ? '6px 14px' : '0',
-                                    borderRadius: isForSale ? '50px' : '0',
-                                    background: isForSale ? 'rgba(34,197,94,0.12)' : 'transparent',
-                                    border: isForSale ? '1px solid rgba(34,197,94,0.4)' : 'none',
-                                    boxShadow: isForSale ? '0 0 15px rgba(34,197,94,0.15)' : 'none',
-                                    animation: isForSale ? 'greenGlowPulse 3s infinite' : 'none'
-                                }}
-                                    onMouseEnter={e => {
-                                        if (isForSale) {
-                                            e.currentTarget.style.background = '#22c55e';
-                                            e.currentTarget.style.color = '#000';
-                                            e.currentTarget.style.transform = 'scale(1.05) translateY(-1px)';
-                                        } else {
-                                            e.currentTarget.style.color = '#0055FF';
-                                        }
-                                    }}
-                                    onMouseLeave={e => {
-                                        if (isForSale) {
-                                            e.currentTarget.style.background = 'rgba(34,197,94,0.12)';
-                                            e.currentTarget.style.color = '#4ade80';
-                                            e.currentTarget.style.transform = 'scale(1) translateY(0)';
-                                        } else {
-                                            e.currentTarget.style.color = 'rgba(255,255,255,0.6)';
-                                        }
-                                    }}>
-                                    {isForSale && <span style={{ fontSize: '1rem' }}>🏷️</span>}
-                                    {label}
-                                </a>
-                            );
-                        })}
-
-                        {/* Promo Navbar Button */}
-                        {db?.promoCars?.length > 0 && (
-                            <button onClick={() => setShowPromoModal(true)} style={{
-                                background: 'linear-gradient(135deg, #0033A0, #0055FF)',
-                                color: '#fff', border: 'none',
-                                padding: '6px 14px', borderRadius: '50px',
-                                fontWeight: 900, fontSize: '0.9rem',
-                                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
-                                boxShadow: '0 0 15px rgba(0, 85, 255,0.3)',
-                                animation: 'pulse 2s infinite',
-                                fontFamily: 'inherit'
-                            }}
-                                onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05) translateY(-1px)'; e.currentTarget.style.boxShadow = '0 0 25px rgba(0, 85, 255,0.5)'; }}
-                                onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1) translateY(0)'; e.currentTarget.style.boxShadow = '0 0 15px rgba(0, 85, 255,0.3)'; }}>
-                                🔥 {lang === 'ar' ? 'عروض' : lang === 'fr' ? 'PROMO' : 'PROMO'}
-                            </button>
-                        )}
-
-                        {/* Currency Switcher */}
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                            <select
-                                value={currency}
-                                onChange={e => setCurrency(e.target.value as any)}
-                                style={{
-                                    background: 'transparent', color: '#0055FF', border: 'none',
-                                    fontWeight: 900, fontSize: '1rem', cursor: 'pointer',
-                                    appearance: 'none', paddingRight: '1.2rem', outline: 'none',
-                                    fontFamily: 'inherit'
-                                }}
-                            >
-                                <option value="MAD" style={{ background: '#111', color: '#fff' }}>MAD</option>
-                                <option value="EUR" style={{ background: '#111', color: '#fff' }}>EUR</option>
-                            </select>
-                            <span style={{ position: 'absolute', right: 0, pointerEvents: 'none', color: '#0055FF', fontSize: '0.7rem' }}>▼</span>
-                            <span style={{ margin: '0 0.8rem', color: 'rgba(255,255,255,0.2)' }}>|</span>
-                        </div>
-
-                        {/* Language Switcher */}
-                        <div style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', padding: '4px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)' }}>
-                            {(['ar', 'fr', 'en'] as const).map((l) => (
-                                <button
-                                    key={l}
-                                    onClick={() => setLang(l)}
-                                    style={{
-                                        background: lang === l ? '#0055FF' : 'transparent',
-                                        color: lang === l ? '#fff' : '#fff',
-                                        border: 'none',
-                                        padding: '4px 8px',
-                                        borderRadius: '8px',
-                                        fontSize: '0.75rem',
-                                        fontWeight: 800,
-                                        cursor: 'pointer',
-                                        transition: 'all 0.3s',
-                                        textTransform: 'uppercase'
-                                    }}
-                                >
-                                    {l}
-                                </button>
+                    {/* Desktop Actions */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem' }}>
+                        <div className="glass-pill" style={{ display: 'flex', padding: 3, borderRadius: 10, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                            {(['ar', 'fr', 'en'] as const).map(l => (
+                                <button key={l} onClick={() => setLang(l)} style={{
+                                    padding: '4px 10px', fontSize: '0.7rem', fontWeight: 800, border: 'none',
+                                    borderRadius: 7, background: lang === l ? '#0055FF' : 'transparent',
+                                    color: '#fff', cursor: 'pointer', transition: '0.3s'
+                                }}>{l.toUpperCase()}</button>
                             ))}
                         </div>
 
-
-
-                    </div>
-
-                    {/* Mobile Menu Toggle */}
-                    <button
-                        className="mobile-toggle"
-                        onClick={() => setMobileMenuOpen(true)}
-                        style={{
-                            display: 'none', background: 'rgba(0, 85, 255,0.1)', border: '1px solid rgba(0, 85, 255,0.3)',
-                            width: 50, height: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
+                        <button onClick={() => setMobileMenuOpen(true)} style={{
+                            width: 44, height: 44, borderRadius: 12, border: '1px solid rgba(255,255,255,0.1)',
+                            background: 'rgba(255,255,255,0.03)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
                         }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: 24 }}>
-                            <div style={{ height: 2, background: '#0055FF', width: '100%' }} />
-                            <div style={{ height: 2, background: '#0055FF', width: '80%', alignSelf: t('dir') === 'rtl' ? 'flex-start' : 'flex-end' }} />
-                            <div style={{ height: 2, background: '#0055FF', width: '100%' }} />
-                        </div>
-                    </button>
-
+                             <Menu size={20} />
+                        </button>
+                    </div>
                 </div>
-            </nav >
+            </nav>
 
-            {/* Mobile Menu Drawer (Outside Nav to stay fixed) */}
-            {
-                mobileMenuOpen && (
-                    <div style={{
-                        position: 'fixed', inset: 0, zIndex: 10000,
-                        background: '#040404',
-                        padding: '1.5rem 2rem', display: 'flex', flexDirection: 'column',
-                        animation: 'slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
-                        overflowY: 'auto'
-                    }}>
-                        {/* TOP BAR */}
+            {/* Mobile Menu Drawer */}
+            <AnimatePresence>
+                {mobileMenuOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, x: t('dir') === 'rtl' ? -380 : 380 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: t('dir') === 'rtl' ? -380 : 380 }}
+                        transition={{ type: 'spring', damping: 28, stiffness: 220 }}
+                        style={{
+                            position: 'fixed', inset: 0, zIndex: 10000,
+                            padding: '1.5rem 2rem', display: 'flex', flexDirection: 'column',
+                            overflowY: 'auto', background: 'rgba(5,5,5,0.98)', backdropFilter: 'blur(20px)'
+                        }}
+                    >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
                             <img src={logo} alt="Logo" style={{ height: 35, objectFit: 'contain' }} />
                             <button onClick={() => setMobileMenuOpen(false)} style={{
-                                background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-                                width: 44, height: 44, borderRadius: 14, color: '#fff', fontSize: '1.4rem',
-                                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
-                            }}>✕</button>
+                                background: 'rgba(255,255,255,0.05)', border: 'none', width: 44, height: 44, borderRadius: 14, color: '#fff', cursor: 'pointer'
+                            }}><X size={20} /></button>
                         </div>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+                        
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             {[
-                                [t('nav.fleet'), '/fleet', '🏎️'],
-                                ...(db?.carsForSale?.length > 0 ? [[lang === 'ar' ? 'للبيع' : lang === 'fr' ? 'VOITURES À VENDRE' : 'CARS FOR SALE', '#forsale', '🏷️']] : []),
-                                [t('nav.blog'), '/blog', '📚'],
-                                [t('nav.services'), '/#services', '⚙️'],
-                                [t('nav.reviews'), '/#avis', '⭐'],
-                                [t('nav.contact'), '/contact', '📍']
-                            ].map(([label, href, emoji]) => {
-                                const isForSale = href === '#forsale';
-                                return (
-                                    <a key={label} href={href} onClick={() => setMobileMenuOpen(false)} style={{
-                                        color: isForSale ? '#4ade80' : '#fff', textDecoration: 'none', fontSize: '1.4rem', fontWeight: isForSale ? 900 : 800,
-                                        padding: '1rem', borderRadius: 20,
-                                        background: isForSale ? 'rgba(34,197,94,0.12)' : 'rgba(255,255,255,0.03)',
-                                        display: 'flex', alignItems: 'center', gap: '16px',
-                                        border: isForSale ? '1px solid rgba(34,197,94,0.4)' : '1px solid rgba(255,255,255,0.02)',
-                                        animation: isForSale ? 'greenGlowPulse 4s infinite' : 'none',
-                                        boxShadow: isForSale ? '0 5px 20px rgba(34,197,94,0.1)' : 'none'
-                                    }}>
-                                        <span style={{ fontSize: '1.6rem' }}>{emoji}</span>
-                                        {label}
-                                    </a>
-                                );
-                            })}
-
-                            {/* Promo Button in Mobile Menu */}
-                            {db?.promoCars?.length > 0 && (
-                                <button onClick={() => { setShowPromoModal(true); setMobileMenuOpen(false); }} style={{
-                                    background: 'linear-gradient(135deg, #0033A0, #0055FF)',
-                                    color: '#fff', border: 'none',
-                                    padding: '1rem', borderRadius: 20,
-                                    fontWeight: 900, fontSize: '1.4rem',
-                                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '16px',
-                                    width: '100%', textAlign: 'left',
-                                    boxShadow: '0 5px 20px rgba(0, 85, 255,0.25)',
-                                    animation: 'pulse 2s infinite',
-                                    fontFamily: 'inherit'
+                                { name: t('nav.fleet'), href: '/fleet' },
+                                { name: t('nav.blog'), href: '/blog' },
+                                { name: t('nav.services'), href: '/#services' },
+                                { name: t('nav.contact'), href: '/contact' },
+                            ].map((item) => (
+                                <a key={item.name} href={item.href} onClick={() => setMobileMenuOpen(false)} style={{
+                                    fontSize: '1.5rem', fontWeight: 800, color: '#fff', textDecoration: 'none',
+                                    padding: '1.2rem', borderRadius: 18, background: 'rgba(255,255,255,0.03)',
+                                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                                    border: '1px solid rgba(255,255,255,0.05)'
                                 }}>
-                                    <span style={{ fontSize: '1.6rem' }}>🔥</span>
-                                    {lang === 'ar' ? 'عروض خاصة' : lang === 'fr' ? 'OFFRES PROMO' : 'PROMO DEALS'}
-                                </button>
-                            )}
-
-                            <div style={{ height: '1px', background: 'rgba(255,255,255,0.08)', margin: '1rem 0' }} />
-
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                                {/* Currency Switcher Mobile */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                    <label style={{ fontSize: '0.7rem', color: '#666', fontWeight: 800, textTransform: 'uppercase', paddingLeft: 4 }}>💵 {lang === 'ar' ? 'العملة' : 'Devise'}</label>
-                                    <div style={{ background: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: '0.7rem', position: 'relative', border: '1px solid rgba(255,255,255,0.08)' }}>
-                                        <select
-                                            value={currency}
-                                            onChange={e => setCurrency(e.target.value as any)}
-                                            style={{
-                                                background: 'transparent', color: '#fff', border: 'none',
-                                                fontWeight: 900, fontSize: '0.9rem', cursor: 'pointer', width: '100%',
-                                                appearance: 'none', outline: 'none', textAlign: 'center',
-                                                fontFamily: 'inherit'
-                                            }}
-                                        >
-                                            <option value="MAD" style={{ background: '#111', color: '#fff' }}>MAD (DH)</option>
-                                            <option value="EUR" style={{ background: '#111', color: '#fff' }}>EUR (€)</option>
-                                        </select>
-                                        <span style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#0055FF', fontSize: '0.6rem' }}>▼</span>
-                                    </div>
-                                </div>
-
-                                {/* Language Switcher Mobile */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                    <label style={{ fontSize: '0.7rem', color: '#666', fontWeight: 800, textTransform: 'uppercase', paddingLeft: 4 }}>🌍 {lang === 'ar' ? 'اللغة' : 'Langue'}</label>
-                                    <div style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.05)', padding: '4px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
-                                        {(['ar', 'fr', 'en'] as const).map((l) => (
-                                            <button
-                                                key={l}
-                                                onClick={() => setLang(l)}
-                                                style={{
-                                                    flex: 1, background: lang === l ? '#0055FF' : 'transparent',
-                                                    color: '#fff', border: 'none',
-                                                    padding: '0.6rem 0', borderRadius: 8, fontWeight: 900, textTransform: 'uppercase',
-                                                    fontSize: '0.65rem'
-                                                }}>
-                                                {l}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-
-
+                                    {item.name} <ChevronDown size={20} style={{ opacity: 0.3, transform: 'rotate(-90deg)' }} />
+                                </a>
+                            ))}
                         </div>
 
-                        <div style={{ marginTop: 'auto', paddingTop: '3rem', textAlign: 'center' }}>
-                            <p style={{ color: 'rgba(255,255,255,0.2)', fontSize: '0.7rem', letterSpacing: 2, textTransform: 'uppercase' }}>
-                                Premium Service • {new Date().getFullYear()}
-                            </p>
+                        <div style={{ marginTop: 'auto', padding: '2rem 0', textAlign: 'center' }}>
+                             <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', marginBottom: '2rem' }}>
+                                <Instagram size={24} color="rgba(255,255,255,0.4)" />
+                                <Facebook size={24} color="rgba(255,255,255,0.4)" />
+                             </div>
+                             <p style={{ color: 'rgba(255,255,255,0.2)', fontSize: '0.7rem', letterSpacing: 2 }}>PREMIUM SERVICE • 2026</p>
                         </div>
-                    </div>
-                )
-            }
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* ═══════════════════ FLEET ═══════════════════ */}
             <section id="flotte" style={{ padding: '7rem 2rem' }}>
@@ -1482,8 +847,8 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                         </div>
 
                                         <div className="promo-card-img" style={{ width: '100%', height: 180, flexShrink: 0 }}>
-                                            <CarImageSlider mainImg={car.img} extraImages={car.images} />
-                                        </div>
+                                             <CarImageSlider images={[car.img, ...(car.images || [])].filter(Boolean).map((i: string) => i.startsWith('http') ? i : IMAGE_BASE + i)} />
+                                         </div>
                                         <div className="promo-card-info" style={{ padding: '1.2rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
                                             <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.2rem' }}>{L(car.name)}</h3>
                                             <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
@@ -1514,7 +879,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                                 <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#4D88FF', animation: 'pulse 1.5s infinite' }} />
                                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                                                     <span style={{ fontWeight: 900, fontSize: '1.4rem', color: '#4D88FF', lineHeight: 1 }}>{formatPrice(car.price)} {currency}</span>
-                                                    <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.75rem', textDecoration: 'line-through' }}>{formatPrice(originalPrice)} {currency}</span>
+                                                    <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.75rem', textDecoration: 'line-through' }}>{formatPrice(Math.round(car.price / 0.6))} {currency}</span>
                                                 </div>
                                             </div>
 
@@ -1690,10 +1055,10 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                             }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>✕</button>
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
-                                {/* Left: Image */}
-                                <div>
-                                    <div style={{ width: '100%', height: 260, borderRadius: 16, overflow: 'hidden', background: '#0a0a0a', cursor: 'pointer' }} onClick={() => { openGallery(detailsCar, 0); setDetailsCar(null); syncCarUrl(null); }}>
-                                        <img src={detailsCar.img?.startsWith('http') ? detailsCar.img : IMAGE_BASE + detailsCar.img} alt={L(detailsCar.name)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                {/* Left: Image Slider */}
+                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <div style={{ width: '100%', height: 260, borderRadius: 16, overflow: 'hidden', background: '#0a0a0a' }}>
+                                        <CarImageSlider images={[detailsCar.img, ...(detailsCar.images || [])].filter(Boolean).map((i: string) => i.startsWith('http') ? i : IMAGE_BASE + i)} />
                                     </div>
                                     <button onClick={() => { openGallery(detailsCar, 0); setDetailsCar(null); syncCarUrl(null); }} style={{ width: '100%', marginTop: '1rem', background: '#222', color: '#fff', border: 'none', padding: '0.7rem', borderRadius: 8, cursor: 'pointer' }}>📷 {lang === 'ar' ? 'عرض الصور' : 'Voir Photos'}</button>
                                 </div>
@@ -1918,6 +1283,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                     </div>
                 )
             }
+
 
             {/* ═══════════════════ CAR FOR SALE DETAIL MODAL ═══════════════════ */}
             {

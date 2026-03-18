@@ -15,8 +15,8 @@ npm run dev:all
 
 Services:
 - Vite: `http://localhost:5173`
-- Website API/server: `http://localhost:3003`
-- Admin API/server: `http://localhost:3103/admin`
+- Website API/server: `http://localhost:3009`
+- Admin API/server: `http://localhost:3109/admin`
 
 ## Production domains
 
@@ -28,8 +28,8 @@ Services:
 See [.env.example](./.env.example).
 
 Required in Coolify:
-- `WEBSITE_PORT=3003`
-- `ADMIN_PORT=3103`
+- `WEBSITE_PORT=3009`
+- `ADMIN_PORT=3109`
 - `ADMIN_USER=admin`
 - `ADMIN_PASS=<strong-password>`
 - `COOKIE_SECURE=true`

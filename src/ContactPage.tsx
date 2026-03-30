@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Instagram, Facebook } from 'lucide-react';
-import logo from './assets/logo.png';
-import g63Image from './assets/g63.png';
+import logo from './assets/logo.webp';
+import g63Image from './assets/g63.webp';
+import { DEFAULT_SITE_SETTINGS, getAddress, getBookingAgencies, getBrandName, getBrandTagline, getLocationLabel, getMapEmbedUrl, getSiteSettings } from './siteSettings';
+import BookingFlow from './BookingFlow';
 
 
 const TRANSLATIONS = {
     ar: {
         dir: 'rtl',
-        font: "'Cairo', sans-serif",
+        font: "var(--font-arabic)",
         nav: { fleet: 'الأسطول', blog: 'المدونة', services: 'الخدمات', reviews: 'الآراء', contact: 'اتصل بنا', bookNow: '📲 احجز الآن' },
         hero: {
             badge: '⭐⭐⭐⭐⭐ &nbsp;وكالة تأجير سيارات فاخرة وخدمة متميزة · طنجة، المغرب',
@@ -103,7 +105,7 @@ const TRANSLATIONS = {
 
     fr: {
         dir: 'ltr',
-        font: "'Inter', sans-serif",
+        font: "var(--font-sans)",
         nav: { fleet: 'Flotte', blog: 'Blog', services: 'Services', reviews: 'Avis', contact: 'Contact', bookNow: '📲 Réserver' },
         hero: {
             badge: '⭐⭐⭐⭐⭐ &nbsp;Location de voitures de luxe & service client exceptionnel · Tanger, Maroc',
@@ -198,7 +200,7 @@ const TRANSLATIONS = {
 
     en: {
         dir: 'ltr',
-        font: "'Inter', sans-serif",
+        font: "var(--font-sans)",
         nav: { fleet: 'Fleet', blog: 'Blog', services: 'Services', reviews: 'Reviews', contact: 'Contact', bookNow: '📲 Book Now' },
         hero: {
             badge: '⭐⭐⭐⭐⭐ &nbsp;Luxury Car Rental & Premier Customer Service · Tangier, Morocco',
@@ -394,7 +396,14 @@ function CarImageSlider({ mainImg, extraImages }: { mainImg: string, extraImages
 
 const NC_API = '/api';
 const IMAGE_BASE = '';
-const EMPTY_DB = { fleet: [], promoCars: [], carsForSale: [], phones: { phone1: '', phone2: '', phone3: '' } };
+const EMPTY_DB = {
+    fleet: [],
+    promoCars: [],
+    carsForSale: [],
+    phones: { phone1: '', phone2: '', phone3: '' },
+    socialLinks: { facebook: '', instagram: '', whatsapp: '' },
+    settings: { ...DEFAULT_SITE_SETTINGS }
+};
 
 const fetchJsonWithTimeout = async (url: string, timeoutMs = 8000) => {
     const controller = new AbortController();
@@ -414,21 +423,12 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
     const [navVisible, setNavVisible] = useState(true);
     const lastScrollY = useRef(0);
     const [hovered, setHovered] = useState<number | null>(null);
-    const [showPromoModal, setShowPromoModal] = useState(false);
     const [selectedSaleCar, setSelectedSaleCar] = useState<any>(null);
     const [galleryCar, setGalleryCar] = useState<any>(null);
     const [bookingCar, setBookingCar] = useState<any>(null);
-    const [customerName, setCustomerName] = useState('');
-    const [customerPhone, setCustomerPhone] = useState('');
-    const [bookingDays, setBookingDays] = useState(1);
     const [currentImgIndex, setCurrentImgIndex] = useState(0);
     const [gallerySliding, setGallerySliding] = useState<'left' | 'right' | null>(null);
     const touchStartX = useRef<number>(0);
-    const [bookingStartDate, setBookingStartDate] = useState(() => {
-        const d = new Date(); d.setDate(d.getDate() + 1);
-        return d.toISOString().split('T')[0];
-    });
-    const [bookingAge, setBookingAge] = useState('24');
     const [db, setDb] = useState<any>(null);
     const [lang, setLang] = useState<'ar' | 'fr' | 'en'>(() => {
         const saved = localStorage.getItem('nc_lang');
@@ -460,6 +460,17 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
     const heroRef = useRef<HTMLDivElement>(null);
 
 
+    const settings = getSiteSettings(db);
+    const brandName = getBrandName(settings, lang);
+    const brandTagline = getBrandTagline(settings, lang);
+    const officeAddress = getAddress(settings, lang);
+    const locationLabel = getLocationLabel(settings, lang);
+    const mapEmbedUrl = getMapEmbedUrl(settings);
+    const bookingAgencies = getBookingAgencies(settings, lang);
+    const resolveSettingImage = (url: string, fallback: string) => url ? (url.startsWith('http') ? url : IMAGE_BASE + url) : fallback;
+    const brandLogo = resolveSettingImage(settings.logoUrl, logo);
+    const heroImage = resolveSettingImage(settings.heroImageUrl, g63Image);
+
     const t = (path: string) => {
         const keys = path.split('.');
         let current: any = TRANSLATIONS[lang];
@@ -467,6 +478,19 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
             if (current[key] === undefined) return path;
             current = current[key];
         }
+
+        if (typeof current === 'string') {
+            return current
+                .replace(/Saadcoches/g, settings.brandName)
+                .replace(/سعدكوشيس/g, settings.brandNameAr || settings.brandName)
+                .replace(/Tangier/g, settings.city)
+                .replace(/Tanger/g, settings.city)
+                .replace(/طنجة/g, settings.cityAr || settings.city)
+                .replace(/Morocco/g, settings.country)
+                .replace(/Maroc/g, settings.country)
+                .replace(/المغرب/g, settings.countryAr || settings.country);
+        }
+
         return current;
     };
 
@@ -638,7 +662,7 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                     position: 'relative'
                 }}>
                     <div style={{ position: 'absolute', inset: -5, borderRadius: '28px', border: '1px solid rgba(0, 85, 255,0.1)', animation: 'pulse 2s infinite' }} />
-                    <img src={logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 0 10px rgba(0, 85, 255,0.4))' }} />
+                    <img src={brandLogo} alt={brandName} style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 0 10px rgba(0, 85, 255,0.4))' }} />
                 </div>
 
                 <h1 style={{
@@ -649,7 +673,7 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                     lineHeight: 1.2,
                     textTransform: 'uppercase'
                 }}>
-                    {lang === 'ar' ? 'سعدكوشيس' : 'Saadcoches'}
+                    {brandName}
                 </h1>
 
                 <div style={{
@@ -660,7 +684,7 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                     textTransform: 'uppercase',
                     marginBottom: '2.5rem'
                 }}>
-                    Luxury Car Rental - Tanger
+                    {brandTagline} {locationLabel ? `- ${locationLabel}` : ''}
                 </div>
 
                 <div style={{
@@ -684,32 +708,75 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
     );
 
     // Dynamic WhatsApp Function
-    const WA_MSG = encodeURIComponent(lang === 'ar' ? "مرحباً سعدكوشيس! أود حجز سيارة. ما هي المواعيد المتاحة؟" : "Bonjour Saadcoches ! Je souhaite réserver une voiture. Quelles sont vos disponibilités ?");
-    const WA = (phone = db?.socialLinks?.whatsapp || db.phones.phone1) => `https://wa.me/${phone}?text=${WA_MSG}`;
-    const IG = db?.socialLinks?.instagram || 'https://www.instagram.com/nour_coches/';
-    const FB = db?.socialLinks?.facebook || 'https://www.facebook.com/brahim.tanjawii/';
+    const WA_MSG = encodeURIComponent(
+        lang === 'ar'
+            ? `مرحبا ${brandName}! أود حجز سيارة. ما هي المواعيد المتاحة؟`
+            : lang === 'fr'
+                ? `Bonjour ${brandName} ! Je souhaite réserver une voiture. Quelles sont vos disponibilités ?`
+                : `Hello ${brandName}! I want to book a car. What are your availability options?`
+    );
+    const whatsappPhone = db?.socialLinks?.whatsapp || db?.phones?.phone1 || '';
+    const WA = (phone = whatsappPhone) => phone ? `https://wa.me/${phone}?text=${WA_MSG}` : '#';
+    const IG = db?.socialLinks?.instagram || '#';
+    const FB = db?.socialLinks?.facebook || '#';
+    const hasInstagram = IG !== '#';
+    const hasFacebook = FB !== '#';
+    const primaryPhone = db?.phones?.phone1 || whatsappPhone || '';
+    const secondaryPhones = [db?.phones?.phone2, db?.phones?.phone3].filter(Boolean);
+    const emailAddress = settings.email || '';
+    const contactCards = [
+        {
+            key: 'whatsapp',
+            title: lang === 'ar' ? 'واتساب' : lang === 'fr' ? 'WhatsApp' : 'WhatsApp',
+            value: whatsappPhone || (lang === 'ar' ? 'أضف رقم واتساب من الإدارة' : lang === 'fr' ? 'Ajoutez un numero WhatsApp dans l’admin' : 'Add a WhatsApp number in admin'),
+            href: WA(),
+            accent: '#22c55e',
+            icon: 'WhatsApp'
+        },
+        {
+            key: 'phone',
+            title: lang === 'ar' ? 'الهاتف' : lang === 'fr' ? 'Telephone' : 'Phone',
+            value: primaryPhone || (lang === 'ar' ? 'أضف رقم هاتف' : lang === 'fr' ? 'Ajoutez un numero de telephone' : 'Add a phone number'),
+            href: primaryPhone ? `tel:${primaryPhone}` : '#',
+            accent: '#60a5fa',
+            icon: 'Call'
+        },
+        {
+            key: 'email',
+            title: lang === 'ar' ? 'البريد الإلكتروني' : lang === 'fr' ? 'Email' : 'Email',
+            value: emailAddress || (lang === 'ar' ? 'أضف بريدا إلكترونيا' : lang === 'fr' ? 'Ajoutez un email' : 'Add an email address'),
+            href: emailAddress ? `mailto:${emailAddress}` : '#',
+            accent: '#f59e0b',
+            icon: 'Inbox'
+        },
+        {
+            key: 'address',
+            title: lang === 'ar' ? 'العنوان' : lang === 'fr' ? 'Adresse' : 'Address',
+            value: officeAddress || locationLabel,
+            href: mapEmbedUrl,
+            accent: '#a78bfa',
+            icon: 'Map'
+        }
+    ];
 
     return (
-        <div dir={t('dir')} style={{
+        <div dir={t('dir')} className="public-shell" style={{
             color: '#fff',
-            fontFamily: t('font'),
-            overflowX: 'hidden',
-            minHeight: '100vh',
-            position: 'relative'
+            fontFamily: t('font')
         }}>
             {/* Dedicated fixed background div for scroll performance */}
             <div style={{
                 position: 'fixed',
                 top: 0, left: 0, right: 0, bottom: 0,
                 zIndex: -1,
-                backgroundImage: `linear-gradient(rgba(2, 8, 20, 0.82), rgba(2, 8, 20, 0.82)), url(${g63Image})`,
+                backgroundImage: `linear-gradient(rgba(2, 8, 20, 0.82), rgba(2, 8, 20, 0.82)), url(${heroImage})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
                 pointerEvents: 'none',
                 willChange: 'transform'
             }} />
             {/* Removed dbError banner */}
-            <nav style={{
+            <nav className="site-nav" style={{
                 position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9991,
                 background: navSolid ? 'rgba(8,8,8,0.97)' : 'transparent',
                 backdropFilter: navSolid ? 'blur(24px)' : 'none',
@@ -719,54 +786,11 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                 opacity: navVisible ? 1 : 0
             }
             }>
-                {/* PROMOTION BANNER */}
-                {
-                    db?.promoCars?.length > 0 && (
-                        <div onClick={() => setShowPromoModal(true)} style={{
-                            background: 'linear-gradient(90deg, #0033A0, #4D88FF, #0055FF, #4D88FF, #0033A0)',
-                            backgroundSize: '200%', animation: 'shimmer 4s linear infinite',
-                            color: '#000', textAlign: 'center',
-                            padding: '0.8rem 1rem',
-                            fontSize: '1rem', fontWeight: 900,
-                            cursor: 'pointer',
-                            position: 'relative',
-                            overflow: 'hidden',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '1rem',
-                            boxShadow: '0 4px 30px rgba(0, 85, 255,0.3)',
-                        }}>
-                            <div style={{
-                                background: '#000', color: '#0055FF',
-                                padding: '0.2rem 0.6rem', borderRadius: '4px',
-                                fontSize: '0.7rem', textTransform: 'uppercase',
-                                animation: 'glow 1.5s ease-in-out infinite',
-                                whiteSpace: 'nowrap'
-                            }}>
-                                {lang === 'ar' ? 'عروض حصرية' : 'OFFRES EXCLUSIVES'}
-                            </div>
-
-                            <div style={{
-                                display: 'flex',
-                                whiteSpace: 'nowrap',
-                                animation: 'marquee 12s linear infinite'
-                            }}>
-                                {t('promo.banner').replace('{cars}', db.promoCars.map((c: any) => `🎁 ${L(c.name).split(' ')[0]}`).join(' ، '))}
-                            </div>
 
 
-                            <div style={{ fontSize: '1.2rem', animation: 'bounceSmall 2s infinite' }}>
-                                {t('dir') === 'rtl' ? '←' : '→'}
-                            </div>
-                        </div>
-                    )
-                }
-
-
-                <div style={{ maxWidth: 1200, margin: '0 auto', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2rem', height: navSolid ? '70px' : '88px', transition: 'all 0.45s ease' }}>
+                <div className="site-nav-inner" style={{ maxWidth: 1200, margin: '0 auto', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2rem', height: navSolid ? '70px' : '88px', transition: 'all 0.45s ease' }}>
                     {/* Logo */}
-                    <a href="#" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <a href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                         <div style={{
                             position: 'relative',
                             width: navSolid ? 45 : 60,
@@ -782,8 +806,8 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
 
                         }}>
                             <img
-                                src={logo}
-                                alt="Saadcoches Logo"
+                                src={brandLogo}
+                                alt={brandName}
                                 style={{
                                     width: '100%',
                                     height: '100%',
@@ -797,8 +821,8 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                         </div>
                         {/* Brand Name - Hidden on mobile if logo is too big */}
                         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                            <div style={{ fontWeight: 900, fontSize: '1.25rem', letterSpacing: '0.5px', color: '#0055FF', lineHeight: 1.2 }}>{lang === 'ar' ? 'سعدكوشيس' : 'Saadcoches'}</div>
-                            <div style={{ fontSize: '0.52rem', letterSpacing: '2px', color: 'rgba(255,255,255,0.4)', marginTop: 1, fontWeight: 700, textTransform: 'uppercase' }}>Luxury Car Rental - Tanger</div>
+                            <div style={{ fontWeight: 900, fontSize: '1.25rem', letterSpacing: '0.5px', color: '#0055FF', lineHeight: 1.2 }}>{brandName}</div>
+                            <div style={{ fontSize: '0.52rem', letterSpacing: '2px', color: 'rgba(255,255,255,0.4)', marginTop: 1, fontWeight: 700, textTransform: 'uppercase' }}>{brandTagline} {locationLabel ? `- ${locationLabel}` : ''}</div>
                         </div>
                     </a>
 
@@ -809,49 +833,81 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                         alignItems: 'center',
                         flexShrink: 0
                     }}>
-                        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                            <a href={IG} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.6)', transition: 'color 0.3s' }} onMouseEnter={e => e.currentTarget.style.color = '#0055FF'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
-                                <Instagram size={20} />
-                            </a>
-                            <a href={FB} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.6)', transition: 'color 0.3s' }} onMouseEnter={e => e.currentTarget.style.color = '#0055FF'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
-                                <Facebook size={20} />
-                            </a>
-                            <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
-                        </div>
+                        {(hasInstagram || hasFacebook) && (
+                            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                                {hasInstagram && (
+                                    <a href={IG} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.6)', transition: 'color 0.3s' }} onMouseEnter={e => e.currentTarget.style.color = '#0055FF'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
+                                        <Instagram size={20} />
+                                    </a>
+                                )}
+                                {hasFacebook && (
+                                    <a href={FB} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.6)', transition: 'color 0.3s' }} onMouseEnter={e => e.currentTarget.style.color = '#0055FF'} onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.6)'}>
+                                        <Facebook size={20} />
+                                    </a>
+                                )}
+                                <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
+                            </div>
+                        )}
                         {[
-                            [t('nav.fleet'), '/fleet'],
-                            ...(db?.carsForSale?.length > 0 ? [[lang === 'ar' ? 'للبيع' : lang === 'fr' ? 'À VENDRE' : 'FOR SALE', '#forsale']] : []),
-                            [t('nav.blog'), '/blog'],
-                            [t('nav.services'), '/#services'],
-                            [t('nav.reviews'), '/#avis'],
-                            [t('nav.contact'), '/contact']
-                        ].map(([label, href]) => {
-                            const isForSale = href === '#forsale';
+                            { label: t('nav.fleet'), href: '/fleet', variant: 'fleet' },
+                            ...(settings.luxuryEnabled ? [{ label: lang === 'fr' ? 'LUXE' : 'LUXURY', href: '/luxury', variant: 'luxury' }] : []),
+                            ...(db?.promoCars?.length > 0 ? [{ label: '🔥 PROMO', href: '/promos', variant: 'promo' }] : []),
+                            ...(db?.carsForSale?.length > 0 ? [{ label: lang === 'ar' ? '🟢 للبيع' : lang === 'fr' ? '🟢 À VENDRE' : '🟢 FOR SALE', href: '/for-sale', variant: 'sale' }] : []),
+                            { label: t('nav.blog'), href: '/blog', variant: 'default' },
+                            { label: t('nav.services'), href: '/#services', variant: 'default' },
+                            { label: t('nav.reviews'), href: '/#avis', variant: 'default' },
+                            { label: t('nav.contact'), href: '/contact', variant: 'default' }
+                        ].map(({ label, href, variant }) => {
+                            const isSpecial = variant !== 'default';
                             return (
                                 <a key={label} href={href} style={{
-                                    color: isForSale ? '#4ade80' : 'rgba(255,255,255,0.6)', textDecoration: 'none',
-                                    fontSize: '0.9rem', fontWeight: isForSale ? 900 : 600, transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                                    color: variant === 'promo' ? '#fca5a5' : variant === 'sale' ? '#4ade80' : variant === 'fleet' ? '#93c5fd' : variant === 'luxury' ? '#f5d97a' : 'rgba(255,255,255,0.6)', textDecoration: 'none',
+                                    fontSize: '0.9rem', fontWeight: isSpecial ? 900 : 600, transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
                                     display: 'flex', alignItems: 'center', gap: '6px',
-                                    padding: isForSale ? '6px 14px' : '0',
-                                    borderRadius: isForSale ? '50px' : '0',
-                                    background: isForSale ? 'rgba(34,197,94,0.12)' : 'transparent',
-                                    border: isForSale ? '1px solid rgba(34,197,94,0.4)' : 'none',
-                                    boxShadow: isForSale ? '0 0 15px rgba(34,197,94,0.15)' : 'none',
-                                    animation: isForSale ? 'greenGlowPulse 3s infinite' : 'none'
+                                    padding: isSpecial ? '6px 14px' : '0',
+                                    borderRadius: isSpecial ? '50px' : '0',
+                                    background: variant === 'promo' ? 'rgba(239,68,68,0.12)' : variant === 'sale' ? 'rgba(34,197,94,0.12)' : variant === 'fleet' ? 'rgba(0,85,255,0.12)' : variant === 'luxury' ? 'rgba(212,175,55,0.12)' : 'transparent',
+                                    border: variant === 'promo' ? '1px solid rgba(239,68,68,0.4)' : variant === 'sale' ? '1px solid rgba(34,197,94,0.4)' : variant === 'fleet' ? '1px solid rgba(0,85,255,0.3)' : variant === 'luxury' ? '1px solid rgba(212,175,55,0.32)' : 'none',
+                                    boxShadow: isSpecial ? '0 0 15px rgba(0,0,0,0.14)' : 'none',
+                                    animation: variant === 'promo' ? 'pulse 2.8s infinite' : variant === 'sale' ? 'greenGlowPulse 3s infinite' : variant === 'fleet' ? 'pulseText 3s infinite' : variant === 'luxury' ? 'pulseText 3s infinite' : 'none'
                                 }}
                                     onMouseEnter={e => {
-                                        if (isForSale) {
+                                        if (variant === 'promo') {
+                                            e.currentTarget.style.background = '#ef4444';
+                                            e.currentTarget.style.color = '#fff';
+                                            e.currentTarget.style.transform = 'scale(1.05) translateY(-1px)';
+                                        } else if (variant === 'sale') {
                                             e.currentTarget.style.background = '#22c55e';
                                             e.currentTarget.style.color = '#000';
+                                            e.currentTarget.style.transform = 'scale(1.05) translateY(-1px)';
+                                        } else if (variant === 'fleet') {
+                                            e.currentTarget.style.background = 'rgba(0,85,255,0.22)';
+                                            e.currentTarget.style.color = '#dbeafe';
+                                            e.currentTarget.style.transform = 'scale(1.05) translateY(-1px)';
+                                        } else if (variant === 'luxury') {
+                                            e.currentTarget.style.background = 'rgba(212,175,55,0.22)';
+                                            e.currentTarget.style.color = '#fff3c4';
                                             e.currentTarget.style.transform = 'scale(1.05) translateY(-1px)';
                                         } else {
                                             e.currentTarget.style.color = '#0055FF';
                                         }
                                     }}
                                     onMouseLeave={e => {
-                                        if (isForSale) {
+                                        if (variant === 'promo') {
+                                            e.currentTarget.style.background = 'rgba(239,68,68,0.12)';
+                                            e.currentTarget.style.color = '#fca5a5';
+                                            e.currentTarget.style.transform = 'scale(1) translateY(0)';
+                                        } else if (variant === 'sale') {
                                             e.currentTarget.style.background = 'rgba(34,197,94,0.12)';
                                             e.currentTarget.style.color = '#4ade80';
+                                            e.currentTarget.style.transform = 'scale(1) translateY(0)';
+                                        } else if (variant === 'fleet') {
+                                            e.currentTarget.style.background = 'rgba(0,85,255,0.12)';
+                                            e.currentTarget.style.color = '#93c5fd';
+                                            e.currentTarget.style.transform = 'scale(1) translateY(0)';
+                                        } else if (variant === 'luxury') {
+                                            e.currentTarget.style.background = 'rgba(212,175,55,0.12)';
+                                            e.currentTarget.style.color = '#f5d97a';
                                             e.currentTarget.style.transform = 'scale(1) translateY(0)';
                                         } else {
                                             e.currentTarget.style.color = 'rgba(255,255,255,0.6)';
@@ -863,23 +919,7 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                             );
                         })}
 
-                        {/* Promo Navbar Button */}
-                        {db?.promoCars?.length > 0 && (
-                            <button onClick={() => setShowPromoModal(true)} style={{
-                                background: 'linear-gradient(135deg, #0033A0, #0055FF)',
-                                color: '#fff', border: 'none',
-                                padding: '6px 14px', borderRadius: '50px',
-                                fontWeight: 900, fontSize: '0.9rem',
-                                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
-                                boxShadow: '0 0 15px rgba(0, 85, 255,0.3)',
-                                animation: 'pulse 2s infinite',
-                                fontFamily: 'inherit'
-                            }}
-                                onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05) translateY(-1px)'; e.currentTarget.style.boxShadow = '0 0 25px rgba(0, 85, 255,0.5)'; }}
-                                onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1) translateY(0)'; e.currentTarget.style.boxShadow = '0 0 15px rgba(0, 85, 255,0.3)'; }}>
-                                🔥 {lang === 'ar' ? 'عروض' : lang === 'fr' ? 'PROMO' : 'PROMO'}
-                            </button>
-                        )}
+
 
                         {/* Currency Switcher */}
                         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -949,7 +989,7 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
             {/* Mobile Menu Drawer (Outside Nav to stay fixed) */}
             {
                 mobileMenuOpen && (
-                    <div style={{
+                    <div className="mobile-menu-drawer" style={{
                         position: 'fixed', inset: 0, zIndex: 10000,
                         background: '#040404',
                         padding: '1.5rem 2rem', display: 'flex', flexDirection: 'column',
@@ -958,7 +998,7 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                     }}>
                         {/* TOP BAR */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
-                            <img src={logo} alt="Logo" style={{ height: 35, objectFit: 'contain' }} />
+                            <img src={brandLogo} alt={brandName} style={{ height: 35, objectFit: 'contain' }} />
                             <button onClick={() => setMobileMenuOpen(false)} style={{
                                 background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
                                 width: 44, height: 44, borderRadius: 14, color: '#fff', fontSize: '1.4rem',
@@ -968,23 +1008,25 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
                             {[
-                                [t('nav.fleet'), '/fleet', '🏎️'],
-                                ...(db?.carsForSale?.length > 0 ? [[lang === 'ar' ? 'للبيع' : lang === 'fr' ? 'VOITURES À VENDRE' : 'CARS FOR SALE', '#forsale', '🏷️']] : []),
-                                [t('nav.blog'), '/blog', '📚'],
-                                [t('nav.services'), '/#services', '⚙️'],
-                                [t('nav.reviews'), '/#avis', '⭐'],
-                                [t('nav.contact'), '/contact', '📍']
-                            ].map(([label, href, emoji]) => {
-                                const isForSale = href === '#forsale';
+                                { label: t('nav.fleet'), href: '/fleet', emoji: '✦', variant: 'fleet' },
+                                ...(settings.luxuryEnabled ? [{ label: lang === 'fr' ? 'LUXE' : 'LUXURY', href: '/luxury', emoji: 'LX', variant: 'luxury' }] : []),
+                                ...(db?.promoCars?.length > 0 ? [{ label: '🔥 PROMO', href: '/promos', emoji: '🔥', variant: 'promo' }] : []),
+                                ...(db?.carsForSale?.length > 0 ? [{ label: lang === 'ar' ? '🟢 للبيع' : lang === 'fr' ? '🟢 À VENDRE' : '🟢 FOR SALE', href: '/for-sale', emoji: '🟢', variant: 'sale' }] : []),
+                                { label: t('nav.blog'), href: '/blog', emoji: '📚', variant: 'default' },
+                                { label: t('nav.services'), href: '/#services', emoji: '⚙️', variant: 'default' },
+                                { label: t('nav.reviews'), href: '/#avis', emoji: '⭐', variant: 'default' },
+                                { label: t('nav.contact'), href: '/contact', emoji: '📍', variant: 'default' }
+                            ].map(({ label, href, emoji, variant }) => {
+                                const isSpecial = variant !== 'default';
                                 return (
                                     <a key={label} href={href} onClick={() => setMobileMenuOpen(false)} style={{
-                                        color: isForSale ? '#4ade80' : '#fff', textDecoration: 'none', fontSize: '1.4rem', fontWeight: isForSale ? 900 : 800,
+                                        color: variant === 'promo' ? '#fca5a5' : variant === 'sale' ? '#4ade80' : variant === 'fleet' ? '#93c5fd' : variant === 'luxury' ? '#f5d97a' : '#fff', textDecoration: 'none', fontSize: '1.4rem', fontWeight: isSpecial ? 900 : 800,
                                         padding: '1rem', borderRadius: 20,
-                                        background: isForSale ? 'rgba(34,197,94,0.12)' : 'rgba(255,255,255,0.03)',
+                                        background: variant === 'promo' ? 'rgba(239,68,68,0.12)' : variant === 'sale' ? 'rgba(34,197,94,0.12)' : variant === 'fleet' ? 'rgba(0,85,255,0.12)' : variant === 'luxury' ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.03)',
                                         display: 'flex', alignItems: 'center', gap: '16px',
-                                        border: isForSale ? '1px solid rgba(34,197,94,0.4)' : '1px solid rgba(255,255,255,0.02)',
-                                        animation: isForSale ? 'greenGlowPulse 4s infinite' : 'none',
-                                        boxShadow: isForSale ? '0 5px 20px rgba(34,197,94,0.1)' : 'none'
+                                        border: variant === 'promo' ? '1px solid rgba(239,68,68,0.4)' : variant === 'sale' ? '1px solid rgba(34,197,94,0.4)' : variant === 'fleet' ? '1px solid rgba(0,85,255,0.34)' : variant === 'luxury' ? '1px solid rgba(212,175,55,0.34)' : '1px solid rgba(255,255,255,0.02)',
+                                        animation: variant === 'promo' ? 'pulse 2.8s infinite' : variant === 'sale' ? 'greenGlowPulse 4s infinite' : variant === 'fleet' ? 'pulseText 3s infinite' : variant === 'luxury' ? 'pulseText 3s infinite' : 'none',
+                                        boxShadow: isSpecial ? '0 5px 20px rgba(0,0,0,0.14)' : 'none'
                                     }}>
                                         <span style={{ fontSize: '1.6rem' }}>{emoji}</span>
                                         {label}
@@ -993,22 +1035,6 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                             })}
 
                             {/* Promo Button in Mobile Menu */}
-                            {db?.promoCars?.length > 0 && (
-                                <button onClick={() => { setShowPromoModal(true); setMobileMenuOpen(false); }} style={{
-                                    background: 'linear-gradient(135deg, #0033A0, #0055FF)',
-                                    color: '#fff', border: 'none',
-                                    padding: '1rem', borderRadius: 20,
-                                    fontWeight: 900, fontSize: '1.4rem',
-                                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '16px',
-                                    width: '100%', textAlign: 'left',
-                                    boxShadow: '0 5px 20px rgba(0, 85, 255,0.25)',
-                                    animation: 'pulse 2s infinite',
-                                    fontFamily: 'inherit'
-                                }}>
-                                    <span style={{ fontSize: '1.6rem' }}>🔥</span>
-                                    {lang === 'ar' ? 'عروض خاصة' : lang === 'fr' ? 'OFFRES PROMO' : 'PROMO DEALS'}
-                                </button>
-                            )}
 
                             <div style={{ height: '1px', background: 'rgba(255,255,255,0.08)', margin: '1rem 0' }} />
 
@@ -1068,39 +1094,163 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
             }
 
             {/* ═══════════════════ CONTACT + MAP ═══════════════════ */}
-            <section id="contact" style={{ padding: '7rem 2rem', maxWidth: 1000, margin: '0 auto' }}>
-                <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
+            <section id="contact" style={{ padding: '7rem 2rem', maxWidth: 1180, margin: '0 auto' }}>
+                <div className="section-heading" style={{ marginBottom: '3rem' }}>
                     <div style={{ color: '#0055FF', fontSize: '0.8rem', fontWeight: 700, marginBottom: '1rem' }}>— {t('contact.title')} —</div>
-                    <h2 style={{ fontWeight: 900, fontSize: 'clamp(1.8rem,4vw,2.8rem)', marginBottom: '0.8rem' }}>{t('contact.subtitle')}</h2>
-                    <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '1.05rem' }}>
-                        {t('contact.address')}
+                    <h2 className="section-title" style={{ fontSize: 'clamp(2rem,4vw,3.2rem)', marginBottom: '0.8rem' }}>{t('contact.subtitle')}</h2>
+                    <p className="section-lead" style={{ maxWidth: 760 }}>
+                        {lang === 'ar'
+                            ? `نحن جاهزون لمساعدتك في الحجز والاستلام السريع داخل ${locationLabel}. اختر أسرع طريقة للتواصل معنا ثم أكد الحجز عبر واتساب.`
+                            : lang === 'fr'
+                                ? `Nous sommes prets a vous aider pour la reservation et la remise rapide a ${locationLabel}. Choisissez le canal le plus simple puis confirmez sur WhatsApp.`
+                                : `We are ready to help with booking, pickup, and quick answers in ${locationLabel}. Choose the fastest channel below, then confirm on WhatsApp.`}
                     </p>
                 </div>
-                <div style={{ borderRadius: 22, overflow: 'hidden', border: '1px solid rgba(0, 85, 255,0.18)', boxShadow: '0 0 60px rgba(0,0,0,0.6)' }}>
-                    <iframe
-                        title="Localisation Saadcoches"
-                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1618.973347596041!2d-5.8124438!3d35.7529719!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xd0b817ebd4716e1%3A0xe0dd28bb15ebfce1!2sNour%20Coches!5e0!3m2!1sen!2sae!4v1700000000000!5m2!1sen!2sae"
-                        width="100%" height="420"
-                        style={{ display: 'block', border: 0, filter: 'invert(90%) hue-rotate(180deg) brightness(0.85)' }}
-                        allowFullScreen loading="lazy"
-                    />
+
+                <div className="contact-premium-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.05fr) minmax(0, 0.95fr)', gap: '1.5rem', alignItems: 'stretch' }}>
+                    <div className="surface-panel-strong" style={{ padding: '1.5rem', background: 'linear-gradient(160deg, rgba(0,85,255,0.12), rgba(255,255,255,0.04))' }}>
+                        <div className="ui-pill" style={{ color: '#9ec1ff', fontWeight: 800, marginBottom: '1rem' }}>
+                            {lang === 'ar' ? 'استجابة سريعة' : lang === 'fr' ? 'Reponse rapide' : 'Fast Response'}
+                        </div>
+                        <h3 className="hero-title" style={{ fontSize: 'clamp(1.6rem,3vw,2.3rem)', margin: '0 0 0.8rem', lineHeight: 1.08 }}>
+                            {lang === 'ar' ? 'نقطة تواصل واحدة لكل ما تحتاجه' : lang === 'fr' ? 'Un point de contact pour tout gerer' : 'One contact point for everything'}
+                        </h3>
+                        <p style={{ color: 'rgba(255,255,255,0.64)', lineHeight: 1.75, margin: '0 0 1.25rem' }}>
+                            {lang === 'ar'
+                                ? 'من الاستفسار الأول إلى تأكيد الحجز، صممنا هذه الصفحة لتقود الزائر بسرعة نحو واتساب أو الاتصال المباشر أو زيارة الوكالة.'
+                                : lang === 'fr'
+                                    ? 'De la premiere question a la confirmation de reservation, cette page guide rapidement le visiteur vers WhatsApp, l’appel direct, ou l’agence.'
+                                    : 'From the first question to reservation confirmation, this page now guides visitors quickly toward WhatsApp, direct calling, or the agency.'}
+                        </p>
+
+                        <div className="contact-card-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.9rem', marginBottom: '1.2rem' }}>
+                            {contactCards.map((card) => {
+                                const clickable = card.href && card.href !== '#';
+                                const Tag = clickable ? 'a' : 'div';
+                                return (
+                                    <Tag
+                                        key={card.key}
+                                        href={clickable ? card.href : undefined}
+                                        target={card.key === 'address' ? '_blank' : undefined}
+                                        rel={card.key === 'address' ? 'noreferrer' : undefined}
+                                        style={{
+                                            textDecoration: 'none',
+                                            background: 'rgba(255,255,255,0.04)',
+                                            border: `1px solid ${card.accent}33`,
+                                            borderRadius: 18,
+                                            padding: '1rem',
+                                            minHeight: 138,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            justifyContent: 'space-between',
+                                            boxShadow: '0 16px 30px rgba(0,0,0,0.18)'
+                                        }}
+                                    >
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                                            <div style={{ width: 42, height: 42, borderRadius: 14, background: `${card.accent}22`, border: `1px solid ${card.accent}44`, color: card.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                                                {card.icon}
+                                            </div>
+                                            <div style={{ color: card.accent, fontSize: '0.74rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                                                {card.title}
+                                            </div>
+                                        </div>
+                                        <div style={{ color: '#fff', fontSize: '1rem', fontWeight: 800, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
+                                            {card.value}
+                                        </div>
+                                        <div style={{ color: clickable ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.38)', fontSize: '0.76rem', fontWeight: 700 }}>
+                                            {clickable
+                                                ? (lang === 'ar' ? 'افتح الآن' : lang === 'fr' ? 'Ouvrir maintenant' : 'Open now')
+                                                : (lang === 'ar' ? 'أكمل الإعداد من لوحة الإدارة' : lang === 'fr' ? "Completez ce champ dans l'admin" : 'Complete this in admin')}
+                                        </div>
+                                    </Tag>
+                                );
+                            })}
+                        </div>
+
+                        <div className="surface-panel" style={{ padding: '1rem 1.1rem', background: 'rgba(255,255,255,0.035)' }}>
+                            <div style={{ color: 'rgba(255,255,255,0.48)', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: 0.9, fontWeight: 800, marginBottom: '0.5rem' }}>
+                                {lang === 'ar' ? 'قنوات إضافية' : lang === 'fr' ? 'Canaux supplementaires' : 'Additional Channels'}
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7rem' }}>
+                                {secondaryPhones.map((phone) => (
+                                    <a key={phone as string} href={`tel:${phone}`} className="ui-pill" style={{ textDecoration: 'none', color: 'rgba(255,255,255,0.82)', fontWeight: 700 }}>
+                                        {phone as string}
+                                    </a>
+                                ))}
+                                {IG !== '#' && <a href={IG} target="_blank" rel="noreferrer" className="ui-pill" style={{ textDecoration: 'none', color: 'rgba(255,255,255,0.82)', fontWeight: 700 }}>Instagram</a>}
+                                {FB !== '#' && <a href={FB} target="_blank" rel="noreferrer" className="ui-pill" style={{ textDecoration: 'none', color: 'rgba(255,255,255,0.82)', fontWeight: 700 }}>Facebook</a>}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gap: '1.1rem' }}>
+                        <div className="surface-panel-strong" style={{ overflow: 'hidden', padding: 0, minHeight: 420 }}>
+                            <div style={{ padding: '1rem 1.2rem', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+                                <div>
+                                    <div style={{ color: '#9ec1ff', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>
+                                        {lang === 'ar' ? 'الموقع' : lang === 'fr' ? 'Localisation' : 'Location'}
+                                    </div>
+                                    <div style={{ color: '#fff', fontWeight: 800, fontSize: '1rem' }}>{officeAddress || locationLabel}</div>
+                                </div>
+                                {mapEmbedUrl && (
+                                    <a href={mapEmbedUrl} target="_blank" rel="noreferrer" className="ui-pill" style={{ textDecoration: 'none', color: '#9ec1ff', fontWeight: 800 }}>
+                                        {lang === 'ar' ? 'فتح الخريطة' : lang === 'fr' ? 'Ouvrir la carte' : 'Open map'}
+                                    </a>
+                                )}
+                            </div>
+                            <iframe
+                                title={`Localisation ${brandName}`}
+                                src={mapEmbedUrl}
+                                width="100%"
+                                height="420"
+                                style={{ display: 'block', border: 0, filter: 'invert(90%) hue-rotate(180deg) brightness(0.85)' }}
+                                allowFullScreen
+                                loading="lazy"
+                            />
+                        </div>
+
+                        <div className="surface-panel" style={{ padding: '1.15rem 1.2rem', background: 'rgba(255,255,255,0.04)' }}>
+                            <div style={{ color: '#9ec1ff', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: '0.55rem' }}>
+                                {lang === 'ar' ? 'أفضل خطوة الآن' : lang === 'fr' ? 'Meilleure prochaine etape' : 'Best Next Step'}
+                            </div>
+                            <p style={{ color: 'rgba(255,255,255,0.62)', lineHeight: 1.7, margin: '0 0 0.9rem' }}>
+                                {lang === 'ar'
+                                    ? 'إذا كنت جاهزا للحجز، استخدم واتساب لتأكيد السيارة، التاريخ، ونقطة الاستلام. ستظهر لك كل البيانات داخل خطوات الحجز.'
+                                    : lang === 'fr'
+                                        ? 'Si vous etes pret a reserver, utilisez WhatsApp pour confirmer la voiture, la date, et le point de retrait. Toutes les infos du parcours de reservation seront deja preparees.'
+                                        : 'If you are ready to book, use WhatsApp to confirm the car, date, and pickup point. The booking flow already prepares the lead details for you.'}
+                            </p>
+                            <div className="public-cta-actions" style={{ justifyContent: 'flex-start' }}>
+                                {WA() !== '#' && (
+                                    <a href={WA()} target="_blank" rel="noreferrer" className="public-phone-button public-phone-button--primary" style={{ textDecoration: 'none' }}>
+                                        {lang === 'ar' ? 'ابدأ عبر واتساب' : lang === 'fr' ? 'Commencer sur WhatsApp' : 'Start on WhatsApp'}
+                                    </a>
+                                )}
+                                {primaryPhone && (
+                                    <a href={`tel:${primaryPhone}`} className="public-phone-button public-phone-button--ghost" style={{ textDecoration: 'none' }}>
+                                        {lang === 'ar' ? 'اتصل الآن' : lang === 'fr' ? 'Appeler maintenant' : 'Call now'}
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
             {/* ═══════════════════ FOOTER ═══════════════════ */}
-            <footer style={{ background: '#050505', borderTop: '1px solid rgba(255,255,255,0.04)', padding: '3.5rem 2rem' }}>
-                <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{ width: 50, height: 50, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <img src={logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            <footer className="public-footer">
+                <div className="public-footer-inner">
+                    <div className="brand-lockup">
+                        <div className="brand-mark">
+                            <img src={brandLogo} alt={brandName} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <div style={{ fontWeight: 900, fontSize: '1.2rem', letterSpacing: '1px', color: '#0055FF', lineHeight: 1.2 }}>{lang === 'ar' ? 'سعدكوشيس' : 'Saadcoches'}</div>
-                            <div style={{ fontSize: '0.45rem', letterSpacing: '2px', color: 'rgba(255,255,255,0.25)', fontWeight: 700, textTransform: 'uppercase' }}>Luxury Car Rental - Tanger</div>
+                            <div className="brand-name">{brandName}</div>
+                            <div className="brand-tagline">{brandTagline} {locationLabel ? `- ${locationLabel}` : ''}</div>
                         </div>
                     </div>
-                    <div style={{ color: 'rgba(255,255,255,0.22)', fontSize: '0.8rem', letterSpacing: '2px' }}>{t('footer.about')}</div>
-                    <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <div className="footer-copy">{t('footer.about')}</div>
+                    <div className="footer-links">
                         {[[IG, lang === 'ar' ? '📸 إنستجرام' : '📸 Instagram'], [FB, lang === 'ar' ? '📘 فيسبوك' : '📘 Facebook'], [WA(), lang === 'ar' ? '📲 واتساب' : '📲 WhatsApp']]
                             .filter(([href]) => href !== '#')
                             .map(([href, label]) => (
@@ -1111,61 +1261,86 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                                 </a>
                             ))}
                     </div>
-                    <div style={{ color: 'rgba(255,255,255,0.15)', fontSize: '0.8rem' }}>© 2026 {lang === 'ar' ? 'سعدكوشيس' : 'Saadcoches'} · {t('footer.rights')} · {lang === 'ar' ? 'طنجة، المغرب' : 'Tangier, Morocco'}</div>
+                    <div style={{ color: 'rgba(255,255,255,0.15)', fontSize: '0.8rem' }}>© 2026 {brandName} · {t('footer.rights')} · {locationLabel}</div>
                 </div>
             </footer>
 
-            {/* ═══════════════════ FLOATING SOCIAL BUTTONS ═══════════════════ */}
-            <div style={{
-                position: 'fixed', bottom: '2rem',
-                left: lang === 'ar' ? '2.2rem' : 'auto',
-                right: lang !== 'ar' ? '2.2rem' : 'auto',
-                zIndex: 900,
-                display: 'flex', flexDirection: 'column', gap: '1rem',
-                alignItems: 'center'
-            }}>
-                {/* Instagram */}
-                <a href={IG} target="_blank" rel="noreferrer" title="Instagram"
-                    style={{
-                        width: 52, height: 52, borderRadius: '50%',
-                        background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: '#fff', boxShadow: '0 6px 20px rgba(220,39,67,0.4)',
-                        textDecoration: 'none', transition: 'all 0.3s',
-                    }}
-                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.12) translateY(-4px)'; el.style.boxShadow = '0 10px 28px rgba(220,39,67,0.6)'; }}
-                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 20px rgba(220,39,67,0.4)'; }}>
-                    <Instagram size={22} />
-                </a>
+            {/* ????????????????????????????????????????????????????????? FLOATING SOCIAL BUTTONS ????????????????????????????????????????????????????????? */}
+            {(hasInstagram || hasFacebook || WA() !== '#') && (
+                <div className="floating-socials" style={{
+                    position: 'fixed', bottom: '2rem',
+                    left: lang === 'ar' ? '2.2rem' : 'auto',
+                    right: lang !== 'ar' ? '2.2rem' : 'auto',
+                    zIndex: 900,
+                    display: 'flex', flexDirection: 'column', gap: '1rem',
+                    alignItems: 'center'
+                }}>
+                    {hasInstagram && (
+                        <a className="floating-social-button" href={IG} target="_blank" rel="noreferrer" title="Instagram"
+                            style={{
+                                width: 52, height: 52, borderRadius: '50%',
+                                background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: '#fff', boxShadow: '0 6px 20px rgba(220,39,67,0.4)',
+                                textDecoration: 'none', transition: 'all 0.3s',
+                            }}
+                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.12) translateY(-4px)'; el.style.boxShadow = '0 10px 28px rgba(220,39,67,0.6)'; }}
+                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 20px rgba(220,39,67,0.4)'; }}>
+                            <Instagram size={22} />
+                        </a>
+                    )}
 
-                {/* Facebook */}
-                <a href={FB} target="_blank" rel="noreferrer" title="Facebook"
-                    style={{
-                        width: 52, height: 52, borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #1877F2, #0C63D1)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: '#fff', boxShadow: '0 6px 20px rgba(24,119,242,0.4)',
-                        textDecoration: 'none', transition: 'all 0.3s',
-                    }}
-                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.12) translateY(-4px)'; el.style.boxShadow = '0 10px 28px rgba(24,119,242,0.6)'; }}
-                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 20px rgba(24,119,242,0.4)'; }}>
-                    <Facebook size={22} />
-                </a>
+                    {hasFacebook && (
+                        <a className="floating-social-button" href={FB} target="_blank" rel="noreferrer" title="Facebook"
+                            style={{
+                                width: 52, height: 52, borderRadius: '50%',
+                                background: 'linear-gradient(135deg, #1877F2, #0C63D1)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: '#fff', boxShadow: '0 6px 20px rgba(24,119,242,0.4)',
+                                textDecoration: 'none', transition: 'all 0.3s',
+                            }}
+                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.12) translateY(-4px)'; el.style.boxShadow = '0 10px 28px rgba(24,119,242,0.6)'; }}
+                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 20px rgba(24,119,242,0.4)'; }}>
+                            <Facebook size={22} />
+                        </a>
+                    )}
 
-                {/* WhatsApp */}
-                <a href={WA()} target="_blank" rel="noreferrer" title="WhatsApp"
-                    style={{
-                        width: 60, height: 60, borderRadius: '50%',
-                        background: 'linear-gradient(135deg,#22c55e,#16a34a)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: '1.6rem', boxShadow: '0 8px 24px rgba(34,197,94,0.5)',
-                        textDecoration: 'none', transition: 'all 0.3s',
+                    {WA() !== '#' && (
+                        <a className="floating-social-button floating-social-button--whatsapp" href={WA()} target="_blank" rel="noreferrer" title="WhatsApp"
+                            style={{
+                                width: 60, height: 60, borderRadius: '50%',
+                                background: 'linear-gradient(135deg,#22c55e,#16a34a)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                fontSize: '1.6rem', boxShadow: '0 8px 24px rgba(34,197,94,0.5)',
+                                textDecoration: 'none', transition: 'all 0.3s',
+                            }}
+                            onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.1) translateY(-4px)'; el.style.boxShadow = '0 12px 32px rgba(34,197,94,0.7)'; }}
+                            onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 8px 24px rgba(34,197,94,0.5)'; }}>
+                            ????
+                        </a>
+                    )}
+                </div>
+            )}
+
+            {bookingCar && (
+                <BookingFlow
+                    car={bookingCar}
+                    brandName={brandName}
+                    whatsappPhone={whatsappPhone}
+                    currency={currency}
+                    lang={lang}
+                    formatPrice={formatPrice}
+                    resolveCarName={L}
+                    officeAddress={settings.address || locationLabel}
+                    cityLabel={locationLabel}
+                    agencies={bookingAgencies}
+                    deliveryEnabled={settings.bookingDeliveryEnabled}
+                    onClose={() => {
+                        setBookingCar(null);
+                        syncCarUrl(null);
                     }}
-                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.1) translateY(-4px)'; el.style.boxShadow = '0 12px 32px rgba(34,197,94,0.7)'; }}
-                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 8px 24px rgba(34,197,94,0.5)'; }}>
-                    💬
-                </a>
-            </div>
+                />
+            )}
 
             {/* ═══════════════════ CSS KEYFRAMES & FONTS ═══════════════════ */}
             <style>{`
@@ -1205,8 +1380,11 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                 }
 
                 @media (max-width: 1150px) {
+                  .site-nav { padding: 0.55rem 0 !important; }
+                  .site-nav-inner { padding: 0 1rem !important; height: 64px !important; }
+                  .mobile-menu-drawer { padding: 1rem 1rem 1.5rem !important; }
                   .desktop-nav { display: none !important; }
-                  .mobile-toggle { display: flex !important; }
+                  .mobile-toggle { display: flex !important; width: 42px !important; height: 42px !important; border-radius: 10px !important; }
                   .process-line { display: none; }
                   .hide-on-mobile { display: none !important; }
                   
@@ -1258,6 +1436,8 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
                    
                   .why-us-flex { flex-direction: column !important; gap: 2.5rem !important; }
                   .why-us-flex > div { flex: 1 1 100% !important; }
+                  .contact-premium-grid { grid-template-columns: 1fr !important; }
+                  .contact-card-grid { grid-template-columns: 1fr 1fr !important; }
                   
                   .modal-content { padding: 1.5rem 1rem !important; max-width: 95vw !important; }
                   .promo-modal-content { padding: 1.5rem 0.8rem !important; }
@@ -1269,6 +1449,32 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
 
                 /* ─── PHONE-SPECIFIC OVERRIDES (≤600px) ─── */
                 @media (max-width: 600px) {
+                  .site-nav-inner { padding: 0 0.75rem !important; height: 58px !important; }
+                  .mobile-menu-drawer { padding: 0.9rem 0.85rem 1.25rem !important; }
+                  .floating-socials {
+                    bottom: 1rem !important;
+                    left: 50% !important;
+                    right: auto !important;
+                    transform: translateX(-50%);
+                    flex-direction: row !important;
+                    gap: 0.75rem !important;
+                    padding: 0.45rem 0.6rem;
+                    border-radius: 999px;
+                    background: rgba(4, 8, 19, 0.72);
+                    backdrop-filter: blur(14px);
+                    border: 1px solid rgba(255,255,255,0.08);
+                    box-shadow: 0 16px 32px rgba(0,0,0,0.28);
+                  }
+                  .floating-social-button {
+                    width: 46px !important;
+                    height: 46px !important;
+                  }
+                  .floating-social-button--whatsapp {
+                    width: 52px !important;
+                    height: 52px !important;
+                    font-size: 1.35rem !important;
+                  }
+                  .contact-card-grid { grid-template-columns: 1fr !important; }
                   section { padding: 2.5rem 0.6rem !important; }
                   
                   .hero-content { padding: 120px 1rem 40px !important; }
@@ -1311,6 +1517,21 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
 
                 /* ─── VERY SMALL PHONES (≤420px) ─── */
                 @media (max-width: 420px) {
+                  .site-nav-inner { padding: 0 0.65rem !important; height: 54px !important; }
+                  .floating-socials {
+                    bottom: 0.75rem !important;
+                    gap: 0.55rem !important;
+                    padding: 0.35rem 0.45rem;
+                  }
+                  .floating-social-button {
+                    width: 42px !important;
+                    height: 42px !important;
+                  }
+                  .floating-social-button--whatsapp {
+                    width: 46px !important;
+                    height: 46px !important;
+                    font-size: 1.2rem !important;
+                  }
                   .hero-content h1 { font-size: 1.8rem !important; }
                   .hero-content p { font-size: 0.82rem !important; }
                   h2 { font-size: 1.4rem !important; }
@@ -1381,4 +1602,4 @@ export default function ContactPage({ carSlug }: { carSlug?: string }) {
 
         </div>
     );
-}
+}

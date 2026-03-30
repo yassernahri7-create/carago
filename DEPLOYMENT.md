@@ -1,49 +1,70 @@
-# NourCoches Coolify Deployment
+# Coolify Deployment
+
+This project is intended to run as a reusable white-label product with separate public and admin services.
 
 ## Domains
 
-- public site: `nourcoches.ibnbatoutaweb.com`
-- admin site: `admin.nourcoches.ibnbatoutaweb.com`
+Recommended pattern:
+- Website: `rentals.example.com`
+- Admin: `admin.rentals.example.com`
 
 ## DNS
 
-Add these records:
-- `A nourcoches -> 85.31.239.111`
-- `A admin.nourcoches -> 85.31.239.111`
+Point both domains to the same server IP:
+- `A rentals -> <server-ip>`
+- `A admin.rentals -> <server-ip>`
 
-## Coolify app settings
+## Coolify setup
 
-Create one application from `yassernahri7-create/rentalcars102` using `Docker Compose`.
+Create one application from this repository using Docker Compose.
 
-Environment variables:
+Required environment variables:
 - `WEBSITE_PORT=3009`
 - `ADMIN_PORT=3109`
-- `PRODUCT_DOMAIN=nourcoches.ibnbatoutaweb.com`
-- `ADMIN_DOMAIN=admin.nourcoches.ibnbatoutaweb.com`
+- `PRODUCT_DOMAIN=rentals.example.com`
+- `ADMIN_DOMAIN=admin.rentals.example.com`
 - `ADMIN_USER=admin`
 - `ADMIN_PASS=<strong-password>`
 - `COOKIE_SECURE=true`
 - `DATA_FILE=/app/storage/db.json`
 - `UPLOADS_DIR=/app/storage/uploads`
+- `SITE_URL=https://rentals.example.com`
+
+Useful local/dev fallback:
 - `DEV_FRONTEND_URL=http://localhost:5173`
 
-## Domain assignment in Coolify
+## Persistent storage
 
-Use generated domains first. After that works, switch to:
-- website: `https://nourcoches.ibnbatoutaweb.com:3009`
-- admin: `https://admin.nourcoches.ibnbatoutaweb.com:3109`
+Mount one persistent volume at `/app/storage`.
 
-## Storage
-
-The app uses one persisted volume at `/app/storage`.
-It contains:
+It stores:
 - `db.json`
-- uploaded images
+- uploaded client media
 
-The first deployment seeds storage from the repo copy of `backend/db.json` and `public/uploads/` so existing cars and images stay available.
+On first deployment, the app seeds storage from:
+- `backend/db.json`
+- `public/uploads/`
+
+## First client handoff checklist
+
+After deployment:
+
+1. Log in to `/admin`.
+2. Update `Settings` with the client branding, address, SEO defaults, and canonical URL.
+3. Upload the client logo and hero image.
+4. Review assets in `Media Library`.
+5. Replace the seed fleet, sales cars, blog posts, phones, and social links.
+6. Verify the public website and blog metadata on the production domain.
 
 ## Auto deploy
 
-GitHub Actions workflow already triggers Coolify if these repo secrets exist:
+GitHub Actions can trigger Coolify if these secrets exist:
 - `COOLIFY_WEBHOOK_PROD`
 - `COOLIFY_TOKEN_PROD`
+
+## Current follow-ups
+
+Still recommended before broad resale:
+- move admin sessions to a shared store
+- neutralize the bundled seed content
+- finish settings-driven cleanup for remaining hardcoded location pages

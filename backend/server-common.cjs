@@ -1,6 +1,8 @@
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
+const sharp = require('sharp');
 
 const { uploadsDir } = require('./site-store.cjs');
 
@@ -8,7 +10,14 @@ const MAX_JSON_BYTES = '2mb';
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const SESSION_COOKIE = 'nourcoches_admin_session';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const ALLOWED_UPLOAD_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg']);
+const ALLOWED_UPLOAD_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
+const OPTIMIZABLE_UPLOAD_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp']);
+const MAX_UPLOAD_IMAGE_WIDTH = 1920;
+const MAX_UPLOAD_IMAGE_HEIGHT = 1920;
+const UPLOAD_WEBP_QUALITY = 82;
+const storageRoot = path.resolve(process.env.STORAGE_DIR || path.join(__dirname, '..', 'storage'));
+const sessionFile = path.resolve(process.env.SESSION_FILE || path.join(storageRoot, 'sessions.json'));
+const auditLogFile = path.resolve(process.env.AUDIT_LOG_FILE || path.join(storageRoot, 'audit.log'));
 
 function parsePort(value, fallback) {
   const parsed = Number.parseInt(value || '', 10);
@@ -40,40 +49,89 @@ function parseCookies(cookieHeader) {
   return cookies;
 }
 
+function ensureDirectory(dirPath) {
+  fs.mkdirSync(dirPath, { recursive: true });
+}
+
+function readSessionState() {
+  try {
+    if (!fs.existsSync(sessionFile)) {
+      return {};
+    }
+    const parsed = JSON.parse(fs.readFileSync(sessionFile, 'utf8'));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_error) {
+    return {};
+  }
+}
+
+function writeSessionState(state) {
+  ensureDirectory(path.dirname(sessionFile));
+  fs.writeFileSync(sessionFile, JSON.stringify(state, null, 2));
+}
+
 function createSessionManager() {
-  const sessions = new Map();
+  let sessions = readSessionState();
 
   function cleanup() {
     const now = Date.now();
-    for (const [token, expiresAt] of sessions.entries()) {
+    let changed = false;
+    for (const [token, expiresAt] of Object.entries(sessions)) {
       if (expiresAt <= now) {
-        sessions.delete(token);
+        delete sessions[token];
+        changed = true;
       }
     }
+    if (changed) writeSessionState(sessions);
   }
 
   return {
     create() {
       cleanup();
       const token = crypto.randomBytes(32).toString('hex');
-      sessions.set(token, Date.now() + SESSION_TTL_MS);
+      sessions[token] = Date.now() + SESSION_TTL_MS;
+      writeSessionState(sessions);
       return token;
     },
     isValid(token) {
       cleanup();
       if (!token) return false;
-      const expiresAt = sessions.get(token);
+      const expiresAt = sessions[token];
       if (!expiresAt || expiresAt <= Date.now()) {
-        sessions.delete(token);
+        delete sessions[token];
+        writeSessionState(sessions);
         return false;
       }
-      sessions.set(token, Date.now() + SESSION_TTL_MS);
+      sessions[token] = Date.now() + SESSION_TTL_MS;
+      writeSessionState(sessions);
       return true;
     },
     remove(token) {
-      if (token) sessions.delete(token);
+      if (!token || !sessions[token]) return;
+      delete sessions[token];
+      writeSessionState(sessions);
     }
   };
+}
+
+function sanitizeAuditValue(value, maxLength = 240) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/[\r\n\t]+/g, ' ').trim().slice(0, maxLength);
+}
+
+function appendAuditEvent(event) {
+  const payload = {
+    at: new Date().toISOString(),
+    action: sanitizeAuditValue(event && event.action, 80),
+    status: sanitizeAuditValue(event && event.status, 40) || 'ok',
+    user: sanitizeAuditValue(event && event.user, 120),
+    ip: sanitizeAuditValue(event && event.ip, 120),
+    target: sanitizeAuditValue(event && event.target, 255),
+    detail: sanitizeAuditValue(event && event.detail, 500)
+  };
+
+  ensureDirectory(path.dirname(auditLogFile));
+  fs.appendFileSync(auditLogFile, JSON.stringify(payload) + '\n');
 }
 
 function getSessionToken(req) {
@@ -129,6 +187,53 @@ function createUploadMiddleware() {
   });
 }
 
+async function optimizeUploadedImage(file) {
+  if (!file || !file.path || !file.filename) {
+    return file;
+  }
+
+  const extension = path.extname(file.filename || '').toLowerCase().replace(/^\./, '');
+  if (!OPTIMIZABLE_UPLOAD_EXTENSIONS.has(extension)) {
+    return file;
+  }
+
+  const outputFilename = file.filename.replace(/\.[^.]+$/, '.webp');
+  const outputPath = path.join(path.dirname(file.path), outputFilename);
+  const tempOutputPath = `${outputPath}.tmp`;
+
+  try {
+    await sharp(file.path)
+      .rotate()
+      .resize({
+        width: MAX_UPLOAD_IMAGE_WIDTH,
+        height: MAX_UPLOAD_IMAGE_HEIGHT,
+        fit: 'inside',
+        withoutEnlargement: true
+      })
+      .webp({
+        quality: UPLOAD_WEBP_QUALITY,
+        effort: 5
+      })
+      .toFile(tempOutputPath);
+
+    fs.unlinkSync(file.path);
+    fs.renameSync(tempOutputPath, outputPath);
+
+    return {
+      ...file,
+      filename: outputFilename,
+      path: outputPath,
+      size: fs.statSync(outputPath).size,
+      mimetype: 'image/webp'
+    };
+  } catch (error) {
+    if (fs.existsSync(tempOutputPath)) {
+      fs.unlinkSync(tempOutputPath);
+    }
+    throw error;
+  }
+}
+
 function createCorsOptions() {
   const allowedOrigins = new Set([
     process.env.DEV_FRONTEND_URL || 'http://localhost:5173',
@@ -171,7 +276,11 @@ module.exports = {
   createCorsOptions,
   createSessionManager,
   createUploadMiddleware,
+  optimizeUploadedImage,
   getSessionToken,
   parsePort,
+  auditLogFile,
+  appendAuditEvent,
+  sessionFile,
   setSessionCookie
 };

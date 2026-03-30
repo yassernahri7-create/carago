@@ -1,0 +1,144 @@
+[
+  {
+    "profile": "desktop",
+    "route": "home",
+    "url": "http://localhost:5173/",
+    "issues": [],
+    "metrics": {
+      "title": "Saadcoches — Location de Voitures de Luxe & VIP à Tanger",
+      "bodyScrollWidth": 1440,
+      "htmlScrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 4
+    }
+  },
+  {
+    "profile": "desktop",
+    "route": "fleet",
+    "url": "http://localhost:5173/fleet",
+    "issues": [],
+    "metrics": {
+      "title": "Saadcoches — Location de Voitures de Luxe & VIP à Tanger",
+      "bodyScrollWidth": 1440,
+      "htmlScrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 3
+    }
+  },
+  {
+    "profile": "desktop",
+    "route": "contact",
+    "url": "http://localhost:5173/contact",
+    "issues": [],
+    "metrics": {
+      "title": "Saadcoches — Location de Voitures de Luxe & VIP à Tanger",
+      "bodyScrollWidth": 1440,
+      "htmlScrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 3
+    }
+  },
+  {
+    "profile": "desktop",
+    "route": "blog",
+    "url": "http://localhost:5173/blog",
+    "issues": [],
+    "metrics": {
+      "title": "Your Brand | Car Rental",
+      "bodyScrollWidth": 1440,
+      "htmlScrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 2
+    }
+  },
+  {
+    "profile": "desktop",
+    "route": "luxury",
+    "url": "http://localhost:5173/luxury",
+    "issues": [
+      "requestfailed:https://images.unsplash.com/photo-1631295387526-d0463f5e6b3a?auto=format&fit=crop&w=1200&q=90 => net::ERR_BLOCKED_BY_ORB"
+    ],
+    "metrics": {
+      "title": "Saadcoches | Luxury Collection",
+      "bodyScrollWidth": 1440,
+      "htmlScrollWidth": 1440,
+      "innerWidth": 1440,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 1
+    }
+  },
+  {
+    "profile": "mobile",
+    "route": "home",
+    "url": "http://localhost:5173/",
+    "issues": [],
+    "metrics": {
+      "title": "Saadcoches — Location de Voitures de Luxe & VIP à Tanger",
+      "bodyScrollWidth": 390,
+      "htmlScrollWidth": 390,
+      "innerWidth": 390,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 4
+    }
+  },
+  {
+    "profile": "mobile",
+    "route": "fleet",
+    "url": "http://localhost:5173/fleet",
+    "issues": [],
+    "metrics": {
+      "title": "Saadcoches — Location de Voitures de Luxe & VIP à Tanger",
+      "bodyScrollWidth": 390,
+      "htmlScrollWidth": 390,
+      "innerWidth": 390,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 3
+    }
+  },
+  {
+    "profile": "mobile",
+    "route": "contact",
+    "url": "http://localhost:5173/contact",
+    "issues": [],
+    "metrics": {
+      "title": "Saadcoches — Location de Voitures de Luxe & VIP à Tanger",
+      "bodyScrollWidth": 390,
+      "htmlScrollWidth": 390,
+      "innerWidth": 390,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 3
+    }
+  },
+  {
+    "profile": "mobile",
+    "route": "blog",
+    "url": "http://localhost:5173/blog",
+    "issues": [],
+    "metrics": {
+      "title": "Your Brand | Car Rental",
+      "bodyScrollWidth": 390,
+      "htmlScrollWidth": 390,
+      "innerWidth": 390,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 2
+    }
+  },
+  {
+    "profile": "mobile",
+    "route": "luxury",
+    "url": "http://localhost:5173/luxury",
+    "issues": [],
+    "metrics": {
+      "title": "Saadcoches | Luxury Collection",
+      "bodyScrollWidth": 390,
+      "htmlScrollWidth": 390,
+      "innerWidth": 390,
+      "hasHorizontalOverflow": false,
+      "fixedCount": 1
+    }
+  }
+]

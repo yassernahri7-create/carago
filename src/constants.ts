@@ -1,8 +1,10 @@
 
+import { DEFAULT_SITE_SETTINGS } from './siteSettings';
+
 export const TRANSLATIONS: any = {
     ar: {
         dir: 'rtl',
-        font: "'Cairo', sans-serif",
+        font: "var(--font-arabic)",
         nav: { fleet: 'الأسطول', blog: 'المدونة', services: 'الخدمات', reviews: 'الآراء', contact: 'اتصل بنا', bookNow: '📲 احجز الآن' },
         hero: {
             badge: '⭐⭐⭐⭐⭐ &nbsp;وكالة تأجير سيارات فاخرة وخدمة متميزة · طنجة، المغرب',
@@ -97,7 +99,7 @@ export const TRANSLATIONS: any = {
 
     fr: {
         dir: 'ltr',
-        font: "'Inter', sans-serif",
+        font: "var(--font-sans)",
         nav: { fleet: 'Flotte', blog: 'Blog', services: 'Services', reviews: 'Avis', contact: 'Contact', bookNow: '📲 Réserver' },
         hero: {
             badge: '⭐⭐⭐⭐⭐ &nbsp;Location de voitures de luxe & service client exceptionnel · Tanger, Maroc',
@@ -192,7 +194,7 @@ export const TRANSLATIONS: any = {
 
     en: {
         dir: 'ltr',
-        font: "'Inter', sans-serif",
+        font: "var(--font-sans)",
         nav: { fleet: 'Fleet', blog: 'Blog', services: 'Services', reviews: 'Reviews', contact: 'Contact', bookNow: '📲 Book Now' },
         hero: {
             badge: '⭐⭐⭐⭐⭐ &nbsp;Luxury Car Rental & Premier Customer Service · Tangier, Morocco',
@@ -372,7 +374,15 @@ export const SPEC_MAP: any = {
 
 export const NC_API = '/api';
 export const IMAGE_BASE = '';
-export const EMPTY_DB = { fleet: [], promoCars: [], carsForSale: [], phones: { phone1: '', phone2: '', phone3: '' } };
+export const EMPTY_DB = {
+    fleet: [],
+    promoCars: [],
+    luxuryCars: [],
+    carsForSale: [],
+    phones: { phone1: '', phone2: '', phone3: '' },
+    socialLinks: { facebook: '', instagram: '', whatsapp: '' },
+    settings: { ...DEFAULT_SITE_SETTINGS }
+};
 
 export const NC_COLORS = {
     primary: '#0055FF',

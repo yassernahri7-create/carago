@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Instagram, Facebook, Menu, X, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import logo from './assets/logo.png';
+import logo from './assets/logo.webp';
 import { TRANSLATIONS, IMAGE_BASE, NC_API, EMPTY_DB, fetchJsonWithTimeout } from './constants';
-import g63Image from './assets/g63.png';
+import g63Image from './assets/g63.webp';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { getBookingAgencies, getBrandName, getBrandTagline, getLocationLabel, getSiteSettings } from './siteSettings';
+import BookingFlow from './BookingFlow';
 
 const CarImageSlider = ({ images, initialIndex = 0 }: { images: string[], initialIndex?: number }) => {
     const [idx, setIdx] = useState(initialIndex);
@@ -18,6 +20,10 @@ const CarImageSlider = ({ images, initialIndex = 0 }: { images: string[], initia
             <img 
                 src={images[idx]} 
                 alt="Car" 
+                loading="lazy"
+                decoding="async"
+                width={1600}
+                height={1000}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'opacity 0.5s' }} 
             />
             {images.length > 1 && (
@@ -37,7 +43,7 @@ const CarImageSlider = ({ images, initialIndex = 0 }: { images: string[], initia
     );
 };
 
-export default function FleetPage({ carSlug }: { carSlug?: string }) {
+export default function FleetPage({ carSlug, view = 'fleet' }: { carSlug?: string; view?: 'fleet' | 'sale' | 'promo' }) {
     const [navSolid, setNavSolid] = useState(false);
     const [navVisible, setNavVisible] = useState(true);
     const lastScrollY = useRef(0);
@@ -58,7 +64,6 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
     const [currency] = useState<'DH' | 'EUR'>('DH');
     const [eurRate, setEurRate] = useState<number>(10.8);
 
-    const [showPromoModal, setShowPromoModal] = useState(false);
     const [selectedSaleCar, setSelectedSaleCar] = useState<any>(null);
     const [galleryCar, setGalleryCar] = useState<any>(null);
     const [detailsCar, setDetailsCar] = useState<any>(null);
@@ -90,6 +95,18 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
     };
 
 
+    const settings = getSiteSettings(db);
+    const brandName = getBrandName(settings, lang);
+    const brandTagline = getBrandTagline(settings, lang);
+    const locationLabel = getLocationLabel(settings, lang);
+    const bookingAgencies = getBookingAgencies(settings, lang);
+    const resolveSettingImage = (url: string, fallback: string) => url ? (url.startsWith('http') ? url : IMAGE_BASE + url) : fallback;
+    const brandLogo = resolveSettingImage(settings.logoUrl, logo);
+    const heroImage = resolveSettingImage(settings.heroImageUrl, g63Image);
+    const isSaleView = view === 'sale';
+    const isPromoView = view === 'promo';
+    const basePath = isSaleView ? '/for-sale' : isPromoView ? '/promos' : '/fleet';
+
     const t = (path: string) => {
         const keys = path.split('.');
         let current: any = TRANSLATIONS[lang];
@@ -97,6 +114,19 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
             if (current[key] === undefined) return path;
             current = current[key];
         }
+
+        if (typeof current === 'string') {
+            return current
+                .replace(/Saadcoches/g, settings.brandName)
+                .replace(/سعدكوشيس/g, settings.brandNameAr || settings.brandName)
+                .replace(/Tangier/g, settings.city)
+                .replace(/Tanger/g, settings.city)
+                .replace(/طنجة/g, settings.cityAr || settings.city)
+                .replace(/Morocco/g, settings.country)
+                .replace(/Maroc/g, settings.country)
+                .replace(/المغرب/g, settings.countryAr || settings.country);
+        }
+
         return current;
     };
 
@@ -188,7 +218,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
         if (car && car.slug) {
             window.history.pushState(null, '', `/cars/${car.slug}`);
         } else {
-            window.history.pushState(null, '', '/fleet');
+            window.history.pushState(null, '', basePath);
         }
     };
 
@@ -261,7 +291,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                     position: 'relative'
                 }}>
                     <div style={{ position: 'absolute', inset: -5, borderRadius: '28px', border: '1px solid rgba(0, 85, 255,0.1)', animation: 'pulse 2s infinite' }} />
-                    <img src={logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 0 10px rgba(0, 85, 255,0.4))' }} />
+                    <img src={brandLogo} alt={brandName} style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'drop-shadow(0 0 10px rgba(0, 85, 255,0.4))' }} />
                 </div>
 
                 <h1 style={{
@@ -272,7 +302,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                     lineHeight: 1.2,
                     textTransform: 'uppercase'
                 }}>
-                    {lang === 'ar' ? 'سعدكوشيس' : 'Saadcoches'}
+                    {brandName}
                 </h1>
 
                 <div style={{
@@ -283,7 +313,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                     textTransform: 'uppercase',
                     marginBottom: '2.5rem'
                 }}>
-                    Luxury Car Rental - Tanger
+                    {brandTagline} {locationLabel ? `- ${locationLabel}` : ''}
                 </div>
 
                 <div style={{
@@ -307,25 +337,52 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
     );
 
     // Dynamic WhatsApp Function
-    const WA_MSG = encodeURIComponent(lang === 'ar' ? "مرحباً سعدكوشيس! أود حجز سيارة. ما هي المواعيد المتاحة؟" : "Bonjour Saadcoches ! Je souhaite réserver une voiture. Quelles sont vos disponibilités ?");
-    const WA = (phone = db?.socialLinks?.whatsapp || db.phones.phone1) => `https://wa.me/${phone}?text=${WA_MSG}`;
-    const IG = db?.socialLinks?.instagram || 'https://www.instagram.com/nour_coches/';
-    const FB = db?.socialLinks?.facebook || 'https://www.facebook.com/brahim.tanjawii/';
+    const WA_MSG = encodeURIComponent(
+        lang === 'ar'
+            ? `مرحبا ${brandName}! أود حجز سيارة. ما هي المواعيد المتاحة؟`
+            : lang === 'fr'
+                ? `Bonjour ${brandName} ! Je souhaite réserver une voiture. Quelles sont vos disponibilités ?`
+                : `Hello ${brandName}! I want to book a car. What are your availability options?`
+    );
+    const whatsappPhone = db?.socialLinks?.whatsapp || db?.phones?.phone1 || '';
+    const WA = (phone = whatsappPhone) => phone ? `https://wa.me/${phone}?text=${WA_MSG}` : '#';
+    const IG = db?.socialLinks?.instagram || '#';
+    const FB = db?.socialLinks?.facebook || '#';
+    const hasInstagram = IG !== '#';
+    const hasFacebook = FB !== '#';
+
+    const scrollToSection = (sectionId: string, behavior: ScrollBehavior = 'smooth') => {
+        const element = document.getElementById(sectionId);
+        if (!element) return false;
+        element.scrollIntoView({ behavior, block: 'start' });
+        return true;
+    };
+
+    useEffect(() => {
+        const scrollFromHash = () => {
+            const hash = window.location.hash.replace('#', '').trim();
+            if (!hash) return;
+            window.setTimeout(() => {
+                scrollToSection(hash, 'smooth');
+            }, 120);
+        };
+
+        scrollFromHash();
+        window.addEventListener('hashchange', scrollFromHash);
+        return () => window.removeEventListener('hashchange', scrollFromHash);
+    }, [db, carSlug]);
 
     return (
-        <div dir={t('dir')} style={{
+        <div dir={t('dir')} className="public-shell" style={{
             color: '#fff',
-            fontFamily: t('font'),
-            overflowX: 'hidden',
-            minHeight: '100vh',
-            position: 'relative'
+            fontFamily: t('font')
         }}>
             {/* Dedicated fixed background div for scroll performance */}
             <div style={{
                 position: 'fixed',
                 top: 0, left: 0, right: 0, bottom: 0,
                 zIndex: -1,
-                backgroundImage: `linear-gradient(rgba(2, 8, 20, 0.82), rgba(2, 8, 20, 0.82)), url(${g63Image})`,
+                backgroundImage: `linear-gradient(rgba(2, 8, 20, 0.82), rgba(2, 8, 20, 0.82)), url(${heroImage})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
                 pointerEvents: 'none',
@@ -333,7 +390,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
             }} />
             {/* Removed dbError banner */}
             {/* ═══════════════════ NAVIGATION ═══════════════════ */}
-            <nav className={`smart-nav ${navSolid ? 'solid' : ''} ${!navVisible ? 'hidden' : ''} premium-glass`} style={{
+            <nav className={`smart-nav site-nav ${navSolid ? 'solid' : ''} ${!navVisible ? 'hidden' : ''} premium-glass`} style={{
                 position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000,
                 transition: 'all 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
                 padding: navSolid ? '0.7rem 0' : '1.2rem 0',
@@ -343,7 +400,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                 transform: navVisible ? 'translateY(0)' : 'translateY(-100%)',
                 opacity: navVisible ? 1 : 0
             }}>
-                <div style={{ maxWidth: 1400, margin: '0 auto', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2rem' }}>
+                <div className="site-nav-inner" style={{ maxWidth: 1400, margin: '0 auto', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2rem' }}>
                     
                     {/* Brand */}
                     <a href="/" style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', textDecoration: 'none' }}>
@@ -352,16 +409,47 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                             background: 'rgba(255,255,255,0.03)', borderRadius: 12, padding: 2,
                             border: '1px solid rgba(0, 85, 255, 0.2)', transition: 'all 0.4s'
                         }}>
-                            <img src={logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                            <img src={brandLogo} alt={brandName} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <div style={{ fontWeight: 900, fontSize: '1.2rem', color: '#0055FF', lineHeight: 1 }}>Saadcoches</div>
+                            <div style={{ fontWeight: 900, fontSize: '1.2rem', color: '#0055FF', lineHeight: 1 }}>{brandName}</div>
                             <div style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.4)', letterSpacing: 1.5, textTransform: 'uppercase', marginTop: 3 }}>Luxury Rental</div>
                         </div>
                     </a>
 
                     {/* Desktop Actions */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem' }}>
+                        <div className="fleet-quick-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                            {[
+                                { href: '/fleet', label: lang === 'ar' ? 'الأسطول' : lang === 'fr' ? 'Notre flotte' : 'Our Fleet', color: '#4D88FF', bg: 'rgba(0,85,255,0.12)', icon: '✦' },
+                                ...(settings.luxuryEnabled ? [{ href: '/luxury', label: lang === 'fr' ? 'LUXE' : 'LUXURY', color: '#f5d97a', bg: 'rgba(212,175,55,0.12)', icon: 'LX' }] : []),
+...(db?.promoCars?.length > 0 ? [{ href: '/promos', label: '🔥 PROMO', color: '#fca5a5', bg: 'rgba(239,68,68,0.12)', icon: '🔥' }] : []),
+                                ...(db?.carsForSale?.length > 0 ? [{ href: '/for-sale', label: lang === 'ar' ? '🟢 للبيع' : lang === 'fr' ? '🟢 À VENDRE' : '🟢 FOR SALE', color: '#86efac', bg: 'rgba(34,197,94,0.12)', icon: '✳' }] : []),
+                            ].map((item) => (
+                                <a
+                                    key={item.href}
+                                    href={item.href}
+                                    style={{
+                                        textDecoration: 'none',
+                                        color: item.color,
+                                        background: item.bg,
+                                        border: `1px solid ${item.color}33`,
+                                        padding: '0.48rem 0.8rem',
+                                        borderRadius: 999,
+                                        fontSize: '0.72rem',
+                                        fontWeight: 900,
+                                        letterSpacing: '0.04em',
+                                        boxShadow: `0 10px 24px ${item.color}12`,
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.35rem'
+                                    }}
+                                >
+                                    <span>{item.icon}</span>
+                                    <span>{item.label}</span>
+                                </a>
+                            ))}
+                        </div>
                         <div className="glass-pill" style={{ display: 'flex', padding: 3, borderRadius: 10, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
                             {(['ar', 'fr', 'en'] as const).map(l => (
                                 <button key={l} onClick={() => setLang(l)} style={{
@@ -386,6 +474,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
             <AnimatePresence>
                 {mobileMenuOpen && (
                     <motion.div
+                        className="mobile-menu-drawer"
                         initial={{ opacity: 0, x: t('dir') === 'rtl' ? -380 : 380 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: t('dir') === 'rtl' ? -380 : 380 }}
@@ -397,7 +486,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                         }}
                     >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
-                            <img src={logo} alt="Logo" style={{ height: 35, objectFit: 'contain' }} />
+                            <img src={brandLogo} alt={brandName} style={{ height: 35, objectFit: 'contain' }} />
                             <button onClick={() => setMobileMenuOpen(false)} style={{
                                 background: 'rgba(255,255,255,0.05)', border: 'none', width: 44, height: 44, borderRadius: 14, color: '#fff', cursor: 'pointer'
                             }}><X size={20} /></button>
@@ -406,6 +495,9 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             {[
                                 { name: t('nav.fleet'), href: '/fleet' },
+                                ...(settings.luxuryEnabled ? [{ name: lang === 'fr' ? 'LUXE' : 'LUXURY', href: '/luxury' }] : []),
+                                ...(db?.promoCars?.length > 0 ? [{ name: '🔥 PROMO', href: '/promos' }] : []),
+                                ...(db?.carsForSale?.length > 0 ? [{ name: lang === 'ar' ? '🟢 للبيع' : lang === 'fr' ? '🟢 À VENDRE' : '🟢 FOR SALE', href: '/for-sale' }] : []),
                                 { name: t('nav.blog'), href: '/blog' },
                                 { name: t('nav.services'), href: '/#services' },
                                 { name: t('nav.contact'), href: '/contact' },
@@ -433,16 +525,17 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
             </AnimatePresence>
 
             {/* ═══════════════════ FLEET ═══════════════════ */}
-            <section id="flotte" style={{ padding: '7rem 2rem' }}>
+            {!isSaleView && !isPromoView && (
+            <section id="flotte" style={{ padding: '7rem 2rem', scrollMarginTop: 120 }}>
                 <div style={{ maxWidth: 1200, margin: '0 auto' }}>
                     {/* Heading */}
-                    <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-                        <div style={{ color: '#0055FF', fontSize: '0.9rem', fontWeight: 700, marginBottom: '1rem' }}>— {t('fleet.title')} —</div>
-                        <h2 style={{ fontWeight: 900, fontSize: 'clamp(2rem,5vw,3.2rem)', marginBottom: '1rem' }}>
+                    <div className="section-heading">
+                        <div className="section-kicker">{t('fleet.title')}</div>
+                        <h2 className="section-title">
                             {t('fleet.subtitle1')}{' '}
-                            <span style={{ background: 'linear-gradient(90deg,#0033A0,#0055FF)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{t('fleet.subtitle2')}</span>
+                            <span className="accent-text-gradient">{t('fleet.subtitle2')}</span>
                         </h2>
-                        <p style={{ color: 'rgba(255,255,255,0.4)', maxWidth: 600, margin: '0 auto', lineHeight: 1.7, fontSize: '1.05rem' }}>
+                        <p className="section-lead">
                             {t('fleet.desc')}
                         </p>
                     </div>
@@ -465,13 +558,13 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
 
                             return (
                                 <div key={car.id}
-                                    className="fleet-card"
+                                    className="fleet-card public-card-soft"
                                     style={{
-                                        background: '#fff', borderRadius: 16,
-                                        border: `1px solid ${hovered === car.id ? '#0055FF' : '#e8e8e8'}`,
+                                        background: hovered === car.id ? 'linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.035))' : 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02))', borderRadius: 22,
+                                        border: `1px solid ${hovered === car.id ? 'rgba(0, 85, 255, 0.45)' : 'rgba(255,255,255,0.08)'}`,
                                         overflow: 'hidden', cursor: 'default',
                                         display: 'flex', flexDirection: 'column', alignItems: 'stretch',
-                                        boxShadow: hovered === car.id ? '0 8px 30px rgba(0, 85, 255,0.15)' : '0 2px 12px rgba(0,0,0,0.08)',
+                                        boxShadow: hovered === car.id ? '0 24px 48px rgba(0, 85, 255,0.16)' : '0 18px 36px rgba(0,0,0,0.22)',
                                         transition: 'all 0.3s ease',
                                         height: '100%'
                                     }}
@@ -479,7 +572,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                     onMouseLeave={() => setHovered(null)}
                                 >
                                     {/* Vertical layout for 4-column symmetry */}
-                                    <div className="fleet-card-img" style={{ width: '100%', height: 160, flexShrink: 0, position: 'relative', background: '#f7f7f7', overflow: 'hidden', cursor: car.img ? 'pointer' : 'default' }}
+                                    <div className="fleet-card-img" style={{ width: '100%', minHeight: 160, aspectRatio: '16 / 10', flexShrink: 0, position: 'relative', background: '#0b1324', overflow: 'hidden', cursor: car.img ? 'pointer' : 'default' }}
                                         onClick={() => car.img && openGallery(car, 0)}>
                                         {isPromo && (
                                             <div className="promo-badge shimmer-bg" style={{
@@ -511,7 +604,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                             }}>{lang === 'ar' ? 'للبيع' : 'À VENDRE'}</div>
                                         )}
                                         {car.img
-                                            ? <img src={car.img.startsWith('http') ? car.img : IMAGE_BASE + car.img} alt={L(car.name)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                            ? <img src={car.img.startsWith('http') ? car.img : IMAGE_BASE + car.img} alt={L(car.name)} loading="lazy" decoding="async" width={1600} height={1000} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                             : <div style={{ width: '100%', height: '100%', minHeight: 160, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ccc', fontSize: '2rem' }}>🚗</div>
                                         }
                                         {car.img && (
@@ -526,13 +619,13 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                         {/* Top */}
                                         <div>
                                             <div className="header-flex" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
-                                                <h3 style={{ fontWeight: 900, fontSize: '1.05rem', color: '#111', margin: 0, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                                                <h3 style={{ fontWeight: 900, fontSize: '1.05rem', color: '#fff', margin: 0, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                                                     {L(car.name)}
                                                 </h3>
                                             </div>{/* Stars */}
                                             <div className="stars-row" style={{ color: '#0055FF', fontSize: '0.85rem', marginBottom: 8 }}>★★★★★</div>
 
-                                            <div style={{ display: 'flex', gap: '4px', fontSize: '0.75rem', color: '#666', marginBottom: 10 }}>
+                                            <div style={{ display: 'flex', gap: '4px', fontSize: '0.75rem', color: 'rgba(255,255,255,0.58)', marginBottom: 10 }}>
                                                 <span>{car.fuel === 'both' ? 'Diesel/Essence' : car.fuel === 'diesel' ? 'Diesel' : 'Essence'}</span>
                                                 <span>•</span>
                                                 <span>{car.transmission === 'auto' ? 'Auto' : 'Manuelle'}</span>
@@ -544,7 +637,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                         {/* Bottom: Price + Buttons */}
                                         <div>
                                             <div className="price-row" style={{ marginBottom: 10 }}>
-                                                <span className="price-label" style={{ color: '#888', fontSize: '0.8rem' }}>À partir de </span>
+                                                <span className="price-label" style={{ color: 'rgba(255,255,255,0.48)', fontSize: '0.8rem' }}>À partir de </span>
                                                 {isPromo ? (
                                                     <>
                                                         <span className="price-val" style={{ fontWeight: 900, fontSize: '1.5rem', color: '#4D88FF', textShadow: '0 0 10px rgba(255,59,59,0.5)', animation: 'pulseText 2s infinite' }}>{formatPrice(promoData.price)} {currency}</span>
@@ -559,10 +652,10 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                                         boxShadow: '0 4px 12px rgba(34,197,94,0.15)',
                                                         border: '1px solid rgba(34,197,94,0.3)'
                                                     }}>
-                                                        {formatPrice(car.price)} <span style={{ fontSize: '0.9rem', color: '#888' }}>{currency}</span>
+                                                        {formatPrice(car.price)} <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.48)' }}>{currency}</span>
                                                     </span>
                                                 )}
-                                                <span className="price-unit" style={{ color: '#888', fontSize: '0.78rem' }}> par jour</span>
+                                                <span className="price-unit" style={{ color: 'rgba(255,255,255,0.48)', fontSize: '0.78rem' }}> par jour</span>
                                             </div>
                                             <div className="btn-row" style={{ display: 'flex', gap: 8 }}>
                                                 <button
@@ -573,13 +666,14 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                                         syncCarUrl(bCar);
                                                     }}
                                                     style={{
-                                                        flex: 1, background: '#111', color: '#fff',
-                                                        border: 'none', padding: '0.65rem 1rem', borderRadius: 8,
+                                                        flex: 1, background: 'rgba(255,255,255,0.06)', color: '#fff',
+                                                        padding: '0.65rem 1rem', borderRadius: 12,
+                                                        border: '1px solid rgba(255,255,255,0.08)',
                                                         fontWeight: 800, fontSize: '0.88rem', cursor: 'pointer',
                                                         transition: 'all 0.2s', letterSpacing: 0.5,
                                                     }}
                                                     onMouseEnter={e => { e.currentTarget.style.background = '#0055FF'; }}
-                                                    onMouseLeave={e => { e.currentTarget.style.background = '#111'; }}
+                                                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
                                                 >
                                                     {lang === 'ar' ? 'عرض التفاصيل' : lang === 'fr' ? 'Voir détails' : 'View Details'}
                                                 </button>
@@ -592,31 +686,89 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                     </div>
                 </div>
             </section>
+            )}
+
+            {!isSaleView && !isPromoView && (db?.promoCars?.length > 0 || db?.carsForSale?.length > 0) && (
+                <section style={{ padding: '0 2rem 7rem' }}>
+                    <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+                        <div className="section-heading" style={{ marginBottom: '2.4rem' }}>
+                            <div className="section-kicker">{lang === 'ar' ? 'مسارات خاصة' : lang === 'fr' ? 'Collections spéciales' : 'Special Collections'}</div>
+                            <h2 className="section-title">
+                                {lang === 'ar' ? 'اكتشف' : lang === 'fr' ? 'Explorez nos' : 'Explore our'}{' '}
+                                <span className="accent-text-gradient">{lang === 'ar' ? 'الأقسام الخاصة' : lang === 'fr' ? 'pages dédiées' : 'dedicated pages'}</span>
+                            </h2>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.2rem' }}>
+                            {db?.promoCars?.length > 0 && (
+                                <a
+                                    href="/promos"
+                                    className="special-entry-card"
+                                    style={{
+                                        textDecoration: 'none',
+                                        color: '#fff',
+                                        padding: '1.5rem',
+                                        borderRadius: 24,
+                                        border: '1px solid rgba(239,68,68,0.18)',
+                                        background: 'linear-gradient(135deg, rgba(40, 8, 8, 0.96), rgba(18, 8, 8, 0.95))',
+                                        boxShadow: '0 18px 40px rgba(0,0,0,0.22)'
+                                    }}
+                                >
+                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.45rem 0.75rem', borderRadius: 999, background: 'rgba(239,68,68,0.14)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', fontWeight: 900, fontSize: '0.78rem', marginBottom: '1rem' }}>🔥 {lang === 'ar' ? 'برومو' : 'PROMOS'}</div>
+                                    <div style={{ fontWeight: 900, fontSize: '1.4rem', marginBottom: '0.6rem' }}>{lang === 'ar' ? 'كل سيارات البرومو في صفحة واحدة' : lang === 'fr' ? 'Toutes les promos dans une page dédiée' : 'All promo cars in one dedicated page'}</div>
+                                    <div style={{ color: 'rgba(255,255,255,0.58)', lineHeight: 1.7 }}>{lang === 'ar' ? 'كل سيارة تضيفها في العروض تظهر هنا مباشرة مع الحجز السريع.' : lang === 'fr' ? 'Chaque véhicule ajouté aux promos apparaît ici avec une réservation rapide.' : 'Every car added to promos appears here automatically with quick reservation.'}</div>
+                                </a>
+                            )}
+                            {db?.carsForSale?.length > 0 && (
+                                <a
+                                    href="/for-sale"
+                                    className="special-entry-card"
+                                    style={{
+                                        textDecoration: 'none',
+                                        color: '#fff',
+                                        padding: '1.5rem',
+                                        borderRadius: 24,
+                                        border: '1px solid rgba(34,197,94,0.18)',
+                                        background: 'linear-gradient(135deg, rgba(8, 28, 12, 0.96), rgba(7, 16, 9, 0.95))',
+                                        boxShadow: '0 18px 40px rgba(0,0,0,0.22)'
+                                    }}
+                                >
+                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.45rem 0.75rem', borderRadius: 999, background: 'rgba(34,197,94,0.14)', border: '1px solid rgba(34,197,94,0.32)', color: '#86efac', fontWeight: 900, fontSize: '0.78rem', marginBottom: '1rem' }}>🟢 {lang === 'ar' ? 'للبيع' : lang === 'fr' ? 'À VENDRE' : 'FOR SALE'}</div>
+                                    <div style={{ fontWeight: 900, fontSize: '1.4rem', marginBottom: '0.6rem' }}>{lang === 'ar' ? 'سيارات البيع في صفحة مستقلة' : lang === 'fr' ? 'Les voitures à vendre dans leur propre page' : 'Cars for sale in their own page'}</div>
+                                    <div style={{ color: 'rgba(255,255,255,0.58)', lineHeight: 1.7 }}>{lang === 'ar' ? 'واجهة أوضح للبيع مع كل السيارات المعروضة في مكان واحد.' : lang === 'fr' ? 'Une page plus claire pour la vente avec tous les véhicules réunis.' : 'A cleaner sales experience with all listed vehicles in one place.'}</div>
+                                </a>
+                            )}
+                        </div>
+                    </div>
+                </section>
+            )}
 
             {/* ═══════════════════ CARS FOR SALE ═══════════════════ */}
             {
-                (db?.carsForSale?.length > 0) && (
-                    <section id="forsale" style={{ padding: '7rem 2rem', background: '#080808', borderTop: '1px solid rgba(34,197,94,0.08)' }}>
-                        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-                            <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-                                <div style={{ color: '#22c55e', fontSize: '0.9rem', fontWeight: 700, marginBottom: '1rem' }}>— {lang === 'ar' ? 'سيارات للبيع' : lang === 'fr' ? 'Voitures à Vendre' : 'Cars For Sale'} —</div>
-                                <h2 style={{ fontWeight: 900, fontSize: 'clamp(2rem,5vw,3.2rem)', marginBottom: '1rem' }}>
-                                    {lang === 'ar' ? 'اغتنم ' : lang === 'fr' ? 'Saisissez l\'' : 'Grab the '}
+                isSaleView && (db?.carsForSale?.length > 0) && (
+                    <section id="forsale" className="catalog-page-section catalog-page-section--sale" style={{ padding: '7rem 2rem', background: '#080808', borderTop: '1px solid rgba(34,197,94,0.08)', scrollMarginTop: 120 }}>
+                        <div className="catalog-page-shell" style={{ maxWidth: 1200, margin: '0 auto' }}>
+                            <div className="section-heading catalog-page-heading">
+                                <div className="section-kicker" style={{ color: '#22c55e' }}>{lang === 'ar' ? 'سيارات للبيع' : lang === 'fr' ? 'Voitures à Vendre' : 'Cars For Sale'}</div>
+                                <h2 className="section-title">
+                                    {lang === 'ar' ? '\u0627\u0642\u062a\u0646\u0635 ' : lang === 'fr' ? "Saisissez l'" : 'Grab the '}
                                     <span style={{ background: 'linear-gradient(90deg,#15803d,#22c55e)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{lang === 'ar' ? 'الفرصة' : lang === 'fr' ? 'opportunité' : 'Opportunity'}</span>
                                 </h2>
-                                <p style={{ color: 'rgba(255,255,255,0.4)', maxWidth: 600, margin: '0 auto', lineHeight: 1.7, fontSize: '1.05rem' }}>
-                                    {lang === 'ar' ? 'سيارات مستعملة بحالة ممتازة متاحة للبيع الآن. فحص تقني كامل ووثائق جاهزة.' : lang === 'fr' ? 'Véhicules d\'occasion en excellent état disponibles à la vente. Contrôle technique complet et documents prêts.' : 'Used cars in excellent condition available for sale now. Full technical inspection and documents ready.'}
+                                <p className="section-lead">
+                                    {lang === 'ar' ? '\u0633\u064a\u0627\u0631\u0627\u062a \u0645\u0633\u062a\u0639\u0645\u0644\u0629 \u0628\u062d\u0627\u0644\u0629 \u0645\u0645\u062a\u0627\u0632\u0629 \u0645\u062a\u0627\u062d\u0629 \u0644\u0644\u0628\u064a\u0639 \u0627\u0644\u0622\u0646. \u0641\u062d\u0635 \u0641\u0646\u064a \u0643\u0627\u0645\u0644 \u0648\u0623\u0648\u0631\u0627\u0642 \u062c\u0627\u0647\u0632\u0629.' : lang === 'fr' ? "Vehicules d'occasion en excellent etat disponibles a la vente. Controle technique complet et documents prets." : 'Used cars in excellent condition available for sale now. Full technical inspection and documents ready.'}
                                 </p>
+                                <div className="catalog-page-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 0.85rem', borderRadius: 999, background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.24)', color: '#86efac', fontWeight: 900, fontSize: '0.8rem' }}>
+                                    <span>🟢</span>
+                                    <span>{(db.carsForSale || []).length} {lang === 'ar' ? 'سيارات جاهزة للبيع' : lang === 'fr' ? 'voitures disponibles' : 'cars available'}</span>
+                                </div>
                             </div>
-
-                            <div className="fleet-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.2rem' }}>
+                            <div className="fleet-grid sale-page-grid" style={{ display: 'grid', gridTemplateColumns: (db.carsForSale || []).length === 1 ? 'minmax(320px, 380px)' : 'repeat(auto-fit, minmax(260px, 1fr))', justifyContent: (db.carsForSale || []).length === 1 ? 'center' : 'stretch', gap: '1.2rem' }}>
                                 {(db.carsForSale || []).map((car: any) => (
                                     <div key={car.id}
-                                        className="fleet-card"
+                                        className="fleet-card public-card-soft"
                                         onClick={() => setSelectedSaleCar(car)}
                                         style={{
-                                            background: '#111', borderRadius: 16,
-                                            border: '1px solid rgba(34,197,94,0.15)',
+                                            background: 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.025))', borderRadius: 22,
+                                            border: '1px solid rgba(34,197,94,0.18)',
                                             overflow: 'hidden', cursor: 'pointer',
                                             display: 'flex', flexDirection: 'column',
                                             transition: 'all 0.3s ease',
@@ -624,9 +776,9 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                         onMouseEnter={e => { e.currentTarget.style.borderColor = '#22c55e'; e.currentTarget.style.boxShadow = '0 8px 30px rgba(34,197,94,0.15)'; e.currentTarget.style.transform = 'translateY(-4px)'; }}
                                         onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(34,197,94,0.15)'; e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.transform = 'none'; }}
                                     >
-                                        <div className="fleet-card-img" style={{ width: '100%', height: 160, flexShrink: 0, position: 'relative', background: '#0a0a0a', overflow: 'hidden' }}>
+                                        <div className="fleet-card-img" style={{ width: '100%', minHeight: 160, aspectRatio: '16 / 10', flexShrink: 0, position: 'relative', background: '#0a0a0a', overflow: 'hidden' }}>
                                             {car.img
-                                                ? <img src={car.img.startsWith('http') ? car.img : IMAGE_BASE + car.img} alt={L(car.name)} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s' }} />
+                                                ? <img src={car.img.startsWith('http') ? car.img : IMAGE_BASE + car.img} alt={L(car.name)} loading="lazy" decoding="async" width={1600} height={1000} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s' }} />
                                                 : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#333', fontSize: '2rem' }}>🏷️</div>
                                             }
                                             {/* FOR SALE badge */}
@@ -690,171 +842,62 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                 )
             }
 
-            {/* ═══════════════════ FOOTER ═══════════════════ */}
-            <footer style={{ background: '#050505', borderTop: '1px solid rgba(255,255,255,0.04)', padding: '3.5rem 2rem' }}>
-                <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{ width: 50, height: 50, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <img src={logo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <div style={{ fontWeight: 900, fontSize: '1.2rem', letterSpacing: '1px', color: '#0055FF', lineHeight: 1.2 }}>{lang === 'ar' ? 'سعدكوشيس' : 'Saadcoches'}</div>
-                            <div style={{ fontSize: '0.45rem', letterSpacing: '2px', color: 'rgba(255,255,255,0.25)', fontWeight: 700, textTransform: 'uppercase' }}>Luxury Car Rental - Tanger</div>
-                        </div>
-                    </div>
-                    <div style={{ color: 'rgba(255,255,255,0.22)', fontSize: '0.8rem', letterSpacing: '2px' }}>{t('footer.about')}</div>
-                    <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                        {[[IG, lang === 'ar' ? '📸 إنستجرام' : '📸 Instagram'], [FB, lang === 'ar' ? '📘 فيسبوك' : '📘 Facebook'], [WA(), lang === 'ar' ? '📲 واتساب' : '📲 WhatsApp']]
-                            .filter(([href]) => href !== '#')
-                            .map(([href, label]) => (
-                                <a key={label} href={href} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.35)', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.3s' }}
-                                    onMouseEnter={e => (e.currentTarget.style.color = '#0055FF')}
-                                    onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.35)')}>
-                                    {label}
-                                </a>
-                            ))}
-                    </div>
-                    <div style={{ color: 'rgba(255,255,255,0.15)', fontSize: '0.8rem' }}>© 2026 {lang === 'ar' ? 'سعدكوشيس' : 'Saadcoches'} · {t('footer.rights')} · {lang === 'ar' ? 'طنجة، المغرب' : 'Tangier, Morocco'}</div>
-                </div>
-            </footer>
-
-            {/* ═══════════════════ FLOATING SOCIAL BUTTONS ═══════════════════ */}
-            <div style={{
-                position: 'fixed', bottom: '2rem',
-                left: lang === 'ar' ? '2.2rem' : 'auto',
-                right: lang !== 'ar' ? '2.2rem' : 'auto',
-                zIndex: 900,
-                display: 'flex', flexDirection: 'column', gap: '1rem',
-                alignItems: 'center'
-            }}>
-                {/* Instagram */}
-                <a href={IG} target="_blank" rel="noreferrer" title="Instagram"
-                    style={{
-                        width: 52, height: 52, borderRadius: '50%',
-                        background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: '#fff', boxShadow: '0 6px 20px rgba(220,39,67,0.4)',
-                        textDecoration: 'none', transition: 'all 0.3s',
-                    }}
-                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.12) translateY(-4px)'; el.style.boxShadow = '0 10px 28px rgba(220,39,67,0.6)'; }}
-                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 20px rgba(220,39,67,0.4)'; }}>
-                    <Instagram size={22} />
-                </a>
-
-                {/* Facebook */}
-                <a href={FB} target="_blank" rel="noreferrer" title="Facebook"
-                    style={{
-                        width: 52, height: 52, borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #1877F2, #0C63D1)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: '#fff', boxShadow: '0 6px 20px rgba(24,119,242,0.4)',
-                        textDecoration: 'none', transition: 'all 0.3s',
-                    }}
-                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.12) translateY(-4px)'; el.style.boxShadow = '0 10px 28px rgba(24,119,242,0.6)'; }}
-                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 20px rgba(24,119,242,0.4)'; }}>
-                    <Facebook size={22} />
-                </a>
-
-                {/* WhatsApp */}
-                <a href={WA()} target="_blank" rel="noreferrer" title="WhatsApp"
-                    style={{
-                        width: 60, height: 60, borderRadius: '50%',
-                        background: 'linear-gradient(135deg,#22c55e,#16a34a)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: '1.6rem', boxShadow: '0 8px 24px rgba(34,197,94,0.5)',
-                        textDecoration: 'none', transition: 'all 0.3s',
-                    }}
-                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.1) translateY(-4px)'; el.style.boxShadow = '0 12px 32px rgba(34,197,94,0.7)'; }}
-                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 8px 24px rgba(34,197,94,0.5)'; }}>
-                    💬
-                </a>
-            </div>
-
-            {/* ═══════════════════ PROMO MODAL ═══════════════════ */}
-            {
-                showPromoModal && (
-                    <div style={{
-                        position: 'fixed', inset: 0, zIndex: 10000,
-                        background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '2rem', animation: 'fadeIn 0.3s ease',
-                    }} onClick={() => { setShowPromoModal(false); syncCarUrl(null); }}>
-
-                        <div className="promo-modal-content" style={{
-                            background: '#111', border: '1px solid rgba(0, 85, 255,0.3)',
-                            borderRadius: 24, padding: '3rem 2rem', maxWidth: 1400, width: '100%',
-                            position: 'relative', boxShadow: '0 30px 60px rgba(0,0,0,0.8)',
-                            maxHeight: '90vh', overflowY: 'auto'
-                        }} onClick={e => e.stopPropagation()}>
-
-
-                            <button onClick={() => { setShowPromoModal(false); syncCarUrl(null); }} style={{
-                                position: 'absolute', top: '1.5rem', left: t('dir') === 'rtl' ? '1.5rem' : 'auto', right: t('dir') !== 'rtl' ? '1.5rem' : 'auto',
-                                background: 'rgba(255,255,255,0.05)', border: 'none',
-                                width: 36, height: 36, borderRadius: '50%', color: '#fff',
-                                fontSize: '1.2rem', cursor: 'pointer', transition: 'background 0.2s',
-                            }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>
-                                ✕
-                            </button>
-
-                            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                                <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🎁</div>
-                                <h2 style={{
-                                    fontWeight: 900, fontSize: 'clamp(1.5rem, 5vw, 2.2rem)',
-                                    background: 'linear-gradient(90deg, #4D88FF, #0055FF)',
-                                    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                                    marginBottom: '0.5rem', textTransform: 'uppercase'
-                                }}>{t('promo.modalTitle')}</h2>
-                                <p style={{ color: 'rgba(255,255,255,0.6)', maxWidth: 500, margin: '0 auto', lineHeight: 1.6 }}>
-                                    {t('promo.modalDesc')}
-                                </p>
+            {isPromoView && db?.promoCars?.length > 0 && (
+                <section id="promos" className="catalog-page-section catalog-page-section--promo" style={{ padding: '7rem 2rem', background: '#080808', borderTop: '1px solid rgba(239,68,68,0.08)', scrollMarginTop: 120 }}>
+                    <div className="catalog-page-shell" style={{ maxWidth: 1200, margin: '0 auto' }}>
+                        <div className="section-heading catalog-page-heading">
+                            <div className="section-kicker" style={{ color: '#f87171' }}>{lang === 'ar' ? 'عروض البرومو' : lang === 'fr' ? 'Offres Promo' : 'Promo Offers'}</div>
+                            <h2 className="section-title">
+                                {lang === 'ar' ? 'اكتشف' : lang === 'fr' ? 'Découvrez nos' : 'Explore our'}{' '}
+                                <span style={{ background: 'linear-gradient(90deg,#ef4444,#f97316)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{lang === 'ar' ? 'العروض الحصرية' : lang === 'fr' ? 'offres exclusives' : 'exclusive promos'}</span>
+                            </h2>
+                            <p className="section-lead">
+                                {lang === 'ar' ? 'كل سيارة تضيفها إلى البرومو من لوحة الإدارة ستظهر هنا مباشرة مع سعرها الجديد.' : lang === 'fr' ? "Chaque véhicule ajouté aux promos dans l'admin apparaît ici automatiquement avec son nouveau tarif." : 'Every car added to promos from admin appears here automatically with its new promotional price.'}
+                            </p>
+                            <div className="catalog-page-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 0.85rem', borderRadius: 999, background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.22)', color: '#fca5a5', fontWeight: 900, fontSize: '0.8rem' }}>
+                                <span>🔥</span>
+                                <span>{db.promoCars.length} {lang === 'ar' ? 'عروض نشطة' : lang === 'fr' ? 'offres actives' : 'active offers'}</span>
                             </div>
+                        </div>
 
-                            <div className="promo-modal-grid" style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(4, 1fr)',
-                                gap: '1.2rem',
-                                animation: 'fadeInUp 1s ease both'
-                            }}>            {db.promoCars.map((car: any, idx: number) => {
+                        <div className="promo-modal-grid promo-page-grid" style={{ display: 'grid', gridTemplateColumns: db.promoCars.length === 1 ? 'minmax(320px, 400px)' : 'repeat(auto-fit, minmax(260px, 1fr))', justifyContent: db.promoCars.length === 1 ? 'center' : 'stretch', gap: '1.2rem' }}>
+                            {db.promoCars.map((car: any, idx: number) => {
                                 const normalCar = db?.fleet?.find((f: any) => L(f.name) === L(car.name));
                                 const originalPrice = normalCar?.price || Math.round(car.price * 2);
 
                                 return (
                                     <div key={car.id} className="promo-card" style={{
-                                        background: '#1a1a1a',
+                                        background: 'linear-gradient(180deg, rgba(28,12,12,0.98), rgba(18,10,10,0.98))',
                                         borderRadius: 18,
-                                        border: '1px solid rgba(0, 85, 255,0.15)',
+                                        border: '1px solid rgba(239,68,68,0.18)',
                                         overflow: 'hidden',
                                         position: 'relative',
                                         display: 'flex', flexDirection: 'column',
-                                        animation: `fadeInUp 0.6s ${idx * 0.1}s ease both`
+                                        animation: `fadeInUp 0.6s ${idx * 0.08}s ease both`
                                     }}>
-                                        {/* Chic Promo Badge with Animation */}
                                         <div className="promo-badge shimmer-bg" style={{
                                             position: 'absolute', top: 18, right: -42,
-                                            background: 'linear-gradient(135deg, #0033A0 0%, #4D88FF 50%, #0033A0 100%)',
+                                            background: 'linear-gradient(135deg, #991b1b 0%, #ef4444 50%, #f97316 100%)',
                                             backgroundSize: '200% 100%',
                                             color: '#fff',
                                             padding: '5px 45px', fontWeight: 900, fontSize: '0.7rem',
                                             transform: 'rotate(45deg)', zIndex: 10,
-                                            boxShadow: '0 4px 20px rgba(0, 85, 255,0.5)',
+                                            boxShadow: '0 4px 20px rgba(239,68,68,0.45)',
                                             textTransform: 'uppercase', letterSpacing: '1px',
                                             pointerEvents: 'none',
                                             border: '1px solid rgba(255,255,255,0.2)',
                                             animation: 'shimmer 2s infinite linear, pulse 2s infinite ease-in-out'
                                         }}>
-                                            PROMO -40%
+                                            🔥 PROMO
                                         </div>
 
                                         <div className="promo-card-img" style={{ width: '100%', height: 180, flexShrink: 0 }}>
-                                             <CarImageSlider images={[car.img, ...(car.images || [])].filter(Boolean).map((i: string) => i.startsWith('http') ? i : IMAGE_BASE + i)} />
-                                         </div>
+                                            <CarImageSlider images={[car.img, ...(car.images || [])].filter(Boolean).map((i: string) => i.startsWith('http') ? i : IMAGE_BASE + i)} />
+                                        </div>
                                         <div className="promo-card-info" style={{ padding: '1.2rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
                                             <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.2rem' }}>{L(car.name)}</h3>
                                             <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                                                 {L(car.subtitle)}
-
-                                                {/* Status in Promo Modal */}
                                                 <span style={{
                                                     display: 'inline-flex', alignItems: 'center', gap: '6px',
                                                     padding: '2px 8px', borderRadius: 20,
@@ -874,12 +917,11 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                                 </span>
                                             </p>
 
-
-                                            <div className="promo-price-box" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: '0.8rem', background: 'rgba(0, 85, 255,0.05)', padding: '6px 10px', borderRadius: 10, border: '1px solid rgba(0, 85, 255,0.1)' }}>
-                                                <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#4D88FF', animation: 'pulse 1.5s infinite' }} />
+                                            <div className="promo-price-box" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '0.8rem', background: 'rgba(239,68,68,0.07)', padding: '8px 10px', borderRadius: 10, border: '1px solid rgba(239,68,68,0.14)' }}>
+                                                <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444', animation: 'pulse 1.5s infinite' }} />
                                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                                    <span style={{ fontWeight: 900, fontSize: '1.4rem', color: '#4D88FF', lineHeight: 1 }}>{formatPrice(car.price)} {currency}</span>
-                                                    <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.75rem', textDecoration: 'line-through' }}>{formatPrice(Math.round(car.price / 0.6))} {currency}</span>
+                                                    <span style={{ fontWeight: 900, fontSize: '1.4rem', color: '#fca5a5', lineHeight: 1 }}>{formatPrice(car.price)} {currency}</span>
+                                                    <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.75rem', textDecoration: 'line-through' }}>{formatPrice(originalPrice)} {currency}</span>
                                                 </div>
                                             </div>
 
@@ -891,27 +933,23 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                                 ))}
                                             </div>
 
-
                                             <button
                                                 disabled={!car.count || car.count <= 0}
                                                 onClick={() => {
                                                     if (!car.count || car.count <= 0) return;
                                                     setBookingCar(car);
-                                                    setBookingDays(5); // Promos always follow the 5-day rule
+                                                    setBookingDays(5);
                                                     setCustomerName('');
                                                     setCustomerPhone('');
-                                                    setShowPromoModal(false);
                                                 }}
                                                 style={{
                                                     display: 'block', width: '100%', border: 'none',
                                                     cursor: (!car.count || car.count <= 0) ? 'not-allowed' : 'pointer',
-                                                    background: (!car.count || car.count <= 0) ? '#555' : 'linear-gradient(45deg,#0033A0,#0055FF)', color: '#fff',
-                                                    padding: '0.7rem', borderRadius: 8, fontWeight: 800, fontSize: '0.9rem',
+                                                    background: (!car.count || car.count <= 0) ? '#555' : 'linear-gradient(45deg,#b91c1c,#ef4444)', color: '#fff',
+                                                    padding: '0.8rem', borderRadius: 10, fontWeight: 800, fontSize: '0.9rem',
                                                     transition: 'all 0.3s',
                                                     opacity: (!car.count || car.count <= 0) ? 0.6 : 1
                                                 }}
-                                                onMouseEnter={e => { if (car.count > 0) e.currentTarget.style.transform = 'scale(1.02)'; }}
-                                                onMouseLeave={e => e.currentTarget.style.transform = ''}
                                             >
                                                 {(!car.count || car.count <= 0) ? (lang === 'ar' ? '🚫 غير متوفر' : lang === 'fr' ? '🚫 Indisponible' : '🚫 Unavailable') : t('fleet.book')}
                                             </button>
@@ -919,14 +957,100 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                     </div>
                                 );
                             })}
-
-                            </div>
                         </div>
                     </div>
-                )
-            }
+                </section>
+            )}
 
-            {/* ═══════════════════ CATALOG / GALLERY MODAL ═══════════════════ */}
+            {/* ═══════════════════ FOOTER ═══════════════════ */}
+            <footer className="public-footer">
+                <div className="public-footer-inner">
+                    <div className="brand-lockup">
+                        <div className="brand-mark">
+                            <img src={brandLogo} alt={brandName} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <div className="brand-name">{brandName}</div>
+                            <div className="brand-tagline">{brandTagline} {locationLabel ? `- ${locationLabel}` : ''}</div>
+                        </div>
+                    </div>
+                    <div className="footer-copy">{t('footer.about')}</div>
+                    <div className="footer-links">
+                        {[[IG, lang === 'ar' ? '📸 إنستجرام' : '📸 Instagram'], [FB, lang === 'ar' ? '📘 فيسبوك' : '📘 Facebook'], [WA(), lang === 'ar' ? '📲 واتساب' : '📲 WhatsApp']]
+                            .filter(([href]) => href !== '#')
+                            .map(([href, label]) => (
+                                <a key={label} href={href} target="_blank" rel="noreferrer" style={{ color: 'rgba(255,255,255,0.35)', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.3s' }}
+                                    onMouseEnter={e => (e.currentTarget.style.color = '#0055FF')}
+                                    onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.35)')}>
+                                    {label}
+                                </a>
+                            ))}
+                    </div>
+                    <div style={{ color: 'rgba(255,255,255,0.15)', fontSize: '0.8rem' }}>© 2026 {brandName} · {t('footer.rights')} · {locationLabel}</div>
+                </div>
+            </footer>
+
+            {/* ═══════════════════ FLOATING SOCIAL BUTTONS ═══════════════════ */}
+            {(hasInstagram || hasFacebook || WA() !== '#') && (
+            <div className="floating-socials" style={{
+                position: 'fixed', bottom: '2rem',
+                left: lang === 'ar' ? '2.2rem' : 'auto',
+                right: lang !== 'ar' ? '2.2rem' : 'auto',
+                zIndex: 900,
+                display: 'flex', flexDirection: 'column', gap: '1rem',
+                alignItems: 'center'
+            }}>
+                {/* Instagram */}
+                {hasInstagram && (
+                <a className="floating-social-button" href={IG} target="_blank" rel="noreferrer" title="Instagram"
+                    style={{
+                        width: 52, height: 52, borderRadius: '50%',
+                        background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        color: '#fff', boxShadow: '0 6px 20px rgba(220,39,67,0.4)',
+                        textDecoration: 'none', transition: 'all 0.3s',
+                    }}
+                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.12) translateY(-4px)'; el.style.boxShadow = '0 10px 28px rgba(220,39,67,0.6)'; }}
+                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 20px rgba(220,39,67,0.4)'; }}>
+                    <Instagram size={22} />
+                </a>
+                )}
+
+                {/* Facebook */}
+                {hasFacebook && (
+                <a className="floating-social-button" href={FB} target="_blank" rel="noreferrer" title="Facebook"
+                    style={{
+                        width: 52, height: 52, borderRadius: '50%',
+                        background: 'linear-gradient(135deg, #1877F2, #0C63D1)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        color: '#fff', boxShadow: '0 6px 20px rgba(24,119,242,0.4)',
+                        textDecoration: 'none', transition: 'all 0.3s',
+                    }}
+                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.12) translateY(-4px)'; el.style.boxShadow = '0 10px 28px rgba(24,119,242,0.6)'; }}
+                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 6px 20px rgba(24,119,242,0.4)'; }}>
+                    <Facebook size={22} />
+                </a>
+                )}
+
+                {/* WhatsApp */}
+                {WA() !== '#' && (
+                <a className="floating-social-button floating-social-button--whatsapp" href={WA()} target="_blank" rel="noreferrer" title="WhatsApp"
+                    style={{
+                        width: 60, height: 60, borderRadius: '50%',
+                        background: 'linear-gradient(135deg,#22c55e,#16a34a)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '1.6rem', boxShadow: '0 8px 24px rgba(34,197,94,0.5)',
+                        textDecoration: 'none', transition: 'all 0.3s',
+                    }}
+                    onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'scale(1.1) translateY(-4px)'; el.style.boxShadow = '0 12px 32px rgba(34,197,94,0.7)'; }}
+                    onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 8px 24px rgba(34,197,94,0.5)'; }}>
+                    💬
+                </a>
+                )}
+            </div>
+            )}
+
+{/* ═══════════════════ CATALOG / GALLERY MODAL ═══════════════════ */}
             {
                 galleryCar && (() => {
                     const allImgs = [galleryCar.img, ...(galleryCar.images || [])].filter(Boolean);
@@ -1035,72 +1159,84 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                 detailsCar && (
                     <div style={{
                         position: 'fixed', inset: 0, zIndex: 10005,
-                        background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)',
+                        background: 'rgba(1,4,10,0.82)', backdropFilter: 'blur(16px)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         padding: '1.5rem', animation: 'fadeIn 0.3s ease',
                     }} onClick={() => { setDetailsCar(null); syncCarUrl(null); }}>
 
                         <div style={{
-                            background: '#111', border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: 24, padding: '2rem', maxWidth: 800, width: '100%',
+                            background: 'linear-gradient(180deg, rgba(8,12,22,0.96), rgba(5,8,15,0.98))',
+                            border: '1px solid rgba(255,255,255,0.08)',
+                            borderRadius: 28, padding: '2rem', maxWidth: 920, width: '100%',
                             position: 'relative', boxShadow: '0 30px 60px rgba(0,0,0,0.8)',
                             maxHeight: '90vh', overflowY: 'auto'
                         }} onClick={e => e.stopPropagation()}>
 
                             <button onClick={() => { setDetailsCar(null); syncCarUrl(null); }} style={{
                                 position: 'absolute', top: '1rem', right: '1rem',
-                                background: 'rgba(255,255,255,0.05)', border: 'none',
-                                width: 36, height: 36, borderRadius: '50%', color: '#fff',
+                                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)',
+                                width: 40, height: 40, borderRadius: '50%', color: '#fff',
                                 fontSize: '1.2rem', cursor: 'pointer', transition: 'background 0.2s',
-                            }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>✕</button>
+                            }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}>x</button>
 
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
-                                {/* Left: Image Slider */}
+                            <div className="fleet-detail-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                    <div style={{ width: '100%', height: 260, borderRadius: 16, overflow: 'hidden', background: '#0a0a0a' }}>
+                                    <div style={{ width: '100%', minHeight: 280, aspectRatio: '16 / 10', borderRadius: 22, overflow: 'hidden', background: '#0a0a0a', border: '1px solid rgba(255,255,255,0.06)' }}>
                                         <CarImageSlider images={[detailsCar.img, ...(detailsCar.images || [])].filter(Boolean).map((i: string) => i.startsWith('http') ? i : IMAGE_BASE + i)} />
                                     </div>
-                                    <button onClick={() => { openGallery(detailsCar, 0); setDetailsCar(null); syncCarUrl(null); }} style={{ width: '100%', marginTop: '1rem', background: '#222', color: '#fff', border: 'none', padding: '0.7rem', borderRadius: 8, cursor: 'pointer' }}>📷 {lang === 'ar' ? 'عرض الصور' : 'Voir Photos'}</button>
+                                    <div style={{ display: 'flex', gap: '0.7rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                                        <div className="ui-pill" style={{ color: 'rgba(255,255,255,0.82)', fontWeight: 800 }}>
+                                            {detailsCar.count > 0 ? (lang === 'ar' ? `\u0627\u0644\u0645\u062a\u0627\u062d: ${detailsCar.count}` : lang === 'fr' ? `Disponibles: ${detailsCar.count}` : `Available: ${detailsCar.count}`) : (lang === 'ar' ? '\u063a\u064a\u0631 \u0645\u062a\u0648\u0641\u0631' : lang === 'fr' ? 'Indisponible' : 'Unavailable')}
+                                        </div>
+                                        <div className="ui-pill" style={{ color: '#9ec1ff', fontWeight: 800 }}>
+                                            {locationLabel}
+                                        </div>
+                                    </div>
+                                    <button className="public-phone-button public-phone-button--ghost" onClick={() => { openGallery(detailsCar, 0); setDetailsCar(null); syncCarUrl(null); }} style={{ width: '100%', marginTop: '1rem', background: 'rgba(255,255,255,0.06)', color: '#fff', border: '1px solid rgba(255,255,255,0.08)', padding: '0.85rem 1rem', borderRadius: 14, cursor: 'pointer', fontWeight: 800 }}>{lang === 'ar' ? '\u0639\u0631\u0636 \u0627\u0644\u0635\u0648\u0631' : lang === 'fr' ? 'Voir photos' : 'View Photos'}</button>
                                 </div>
 
-                                {/* Right: Info */}
                                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                    <h2 style={{ fontSize: '1.8rem', fontWeight: 900, marginBottom: '0.5rem', color: '#fff' }}>{L(detailsCar.name)}</h2>
-                                    <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.9rem', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-                                        {L(detailsCar.subtitle) || (lang === 'ar' ? 'سيارة مثالية لتجربة قيادة مريحة في طنجة.' : 'Véhicule idéal pour une expérience de conduite confortable à Tanger.')}
+                                    <div style={{ color: '#4d88ff', fontSize: '0.78rem', fontWeight: 800, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: '0.65rem' }}>
+                                        {lang === 'ar' ? '\u0633\u064a\u0627\u0631\u0629 \u0645\u0645\u064a\u0632\u0629' : lang === 'fr' ? 'Vehicule premium' : 'Premium Vehicle'}
+                                    </div>
+                                    <h2 className="hero-title" style={{ fontSize: 'clamp(1.9rem, 4vw, 2.8rem)', fontWeight: 900, marginBottom: '0.6rem', lineHeight: 1.06 }}>{L(detailsCar.name)}</h2>
+                                    <p style={{ color: 'rgba(255,255,255,0.56)', fontSize: '0.96rem', marginBottom: '1.5rem', lineHeight: 1.7 }}>
+                                        {L(detailsCar.subtitle) || (lang === 'ar' ? `\u0633\u064a\u0627\u0631\u0629 \u0645\u062b\u0627\u0644\u064a\u0629 \u0644\u062a\u062c\u0631\u0628\u0629 \u0642\u064a\u0627\u062f\u0629 \u0645\u0631\u064a\u062d\u0629 \u0641\u064a ${locationLabel}.` : lang === 'fr' ? `Vehicule ideal pour une experience de conduite confortable a ${locationLabel}.` : `Ideal vehicle for a smooth driving experience in ${locationLabel}.`)}
                                     </p>
 
-                                    {/* Specs Grid */}
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
-                                        <div style={{ background: '#1a1a1a', padding: '0.8rem', borderRadius: 12 }}>
-                                            <div style={{ fontSize: '0.7rem', color: '#888', marginBottom: 4 }}>{lang === 'ar' ? 'الوقود' : 'Carburant'}</div>
-                                            <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>{detailsCar.fuel === 'diesel' ? 'Diesel' : detailsCar.fuel === 'both' ? 'Diesel/Essence' : 'Essence'}</div>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.9rem', marginBottom: '1.5rem' }}>
+                                        <div className="surface-panel" style={{ padding: '0.95rem', background: 'rgba(255,255,255,0.045)' }}>
+                                            <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.46)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8 }}>{lang === 'ar' ? '\u0627\u0644\u0648\u0642\u0648\u062f' : 'Carburant'}</div>
+                                            <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>{detailsCar.fuel === 'diesel' ? 'Diesel' : detailsCar.fuel === 'both' ? 'Diesel/Essence' : 'Essence'}</div>
                                         </div>
-                                        <div style={{ background: '#1a1a1a', padding: '0.8rem', borderRadius: 12 }}>
-                                            <div style={{ fontSize: '0.7rem', color: '#888', marginBottom: 4 }}>{lang === 'ar' ? 'ناقل الحركة' : 'Transmission'}</div>
-                                            <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>{detailsCar.transmission === 'auto' ? 'Automatique' : 'Manuelle'}</div>
+                                        <div className="surface-panel" style={{ padding: '0.95rem', background: 'rgba(255,255,255,0.045)' }}>
+                                            <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.46)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8 }}>{lang === 'ar' ? '\u0646\u0627\u0642\u0644 \u0627\u0644\u062d\u0631\u0643\u0629' : 'Transmission'}</div>
+                                            <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>{detailsCar.transmission === 'auto' ? 'Automatique' : 'Manuelle'}</div>
                                         </div>
                                         {detailsCar.places && (
-                                            <div style={{ background: '#1a1a1a', padding: '0.8rem', borderRadius: 12 }}>
-                                                <div style={{ fontSize: '0.7rem', color: '#888', marginBottom: 4 }}>{lang === 'ar' ? 'المقاعد' : 'Places'}</div>
-                                                <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>👥 {detailsCar.places}</div>
+                                            <div className="surface-panel" style={{ padding: '0.95rem', background: 'rgba(255,255,255,0.045)' }}>
+                                                <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.46)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8 }}>{lang === 'ar' ? '\u0627\u0644\u0645\u0642\u0627\u0639\u062f' : 'Places'}</div>
+                                                <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>{detailsCar.places}</div>
                                             </div>
                                         )}
                                         {detailsCar.valises && (
-                                            <div style={{ background: '#1a1a1a', padding: '0.8rem', borderRadius: 12 }}>
-                                                <div style={{ fontSize: '0.7rem', color: '#888', marginBottom: 4 }}>{lang === 'ar' ? 'الحقائب' : 'Bagages'}</div>
-                                                <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>💼 {detailsCar.valises}</div>
+                                            <div className="surface-panel" style={{ padding: '0.95rem', background: 'rgba(255,255,255,0.045)' }}>
+                                                <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.46)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8 }}>{lang === 'ar' ? '\u0627\u0644\u0623\u0645\u062a\u0639\u0629' : 'Bagages'}</div>
+                                                <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>{detailsCar.valises}</div>
                                             </div>
                                         )}
                                     </div>
 
-                                    {/* Price & Book */}
-                                    <div style={{ marginTop: 'auto', background: 'rgba(0, 85, 255, 0.05)', padding: '1rem', borderRadius: 16, border: '1px solid rgba(0, 85, 255, 0.2)' }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                            <span style={{ fontSize: '0.85rem', color: '#aaa' }}>{t('fleet.priceFrom')}</span>
-                                            <span style={{ fontSize: '1.6rem', fontWeight: 900, color: '#0055FF' }}>{formatPrice(detailsCar.price)} {currency}<span style={{ fontSize: '0.8rem', color: '#666', fontWeight: 500 }}> / jour</span></span>
+                                    <div className="surface-panel-strong" style={{ marginTop: 'auto', padding: '1.15rem', background: 'linear-gradient(135deg, rgba(0,85,255,0.13), rgba(0,51,160,0.08))' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', marginBottom: '1rem', gap: '1rem' }}>
+                                            <div>
+                                                <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>{t('fleet.priceFrom')}</div>
+                                                <div style={{ fontSize: '1.9rem', fontWeight: 900, color: '#8db5ff', lineHeight: 1.1 }}>{formatPrice(detailsCar.price)} {currency}</div>
+                                            </div>
+                                            <span style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.54)', fontWeight: 600 }}>{lang === 'ar' ? '\u0641\u064a \u0627\u0644\u064a\u0648\u0645' : lang === 'fr' ? 'par jour' : 'per day'}</span>
                                         </div>
                                         <button
+                                            className="public-phone-button public-phone-button--primary"
                                             disabled={!detailsCar.count || detailsCar.count <= 0}
                                             onClick={() => {
                                                 if (!detailsCar.count || detailsCar.count <= 0) return;
@@ -1113,11 +1249,11 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                             }}
                                             style={{
                                                 width: '100%', background: (!detailsCar.count || detailsCar.count <= 0) ? '#555' : 'linear-gradient(45deg, #0033A0, #0055FF)', color: '#fff',
-                                                border: 'none', padding: '0.8rem', borderRadius: 12, fontWeight: 900, fontSize: '1rem', cursor: (!detailsCar.count || detailsCar.count <= 0) ? 'not-allowed' : 'pointer',
+                                                border: 'none', padding: '0.95rem 1rem', borderRadius: 14, fontWeight: 900, fontSize: '1rem', cursor: (!detailsCar.count || detailsCar.count <= 0) ? 'not-allowed' : 'pointer',
                                                 opacity: (!detailsCar.count || detailsCar.count <= 0) ? 0.6 : 1
                                             }}
                                         >
-                                            {(!detailsCar.count || detailsCar.count <= 0) ? (lang === 'ar' ? '🚫 غير متوفر' : '🚫 Indisponible') : t('fleet.book')}
+                                            {(!detailsCar.count || detailsCar.count <= 0) ? (lang === 'ar' ? '\u063a\u064a\u0631 \u0645\u062a\u0627\u062d' : lang === 'fr' ? 'Indisponible' : 'Unavailable') : t('fleet.book')}
                                         </button>
                                     </div>
                                 </div>
@@ -1129,160 +1265,26 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
 
 
             {/* ═══════════════════ BOOKING MODAL ═══════════════════ */}
-            {
-                bookingCar && (
-                    <div style={{
-                        position: 'fixed', inset: 0, zIndex: 10010,
-                        background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(15px)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '0.5rem', animation: 'fadeIn 0.3s ease',
-                    }} onClick={() => { setBookingCar(null); syncCarUrl(null); }}>
 
-                        <div style={{
-                            background: '#111', border: '1px solid rgba(0, 85, 255,0.3)',
-                            borderRadius: 18, padding: '0.8rem 1.2rem', maxWidth: 400, width: '100%',
-                            position: 'relative', boxShadow: '0 20px 40px rgba(0,0,0,0.8)',
-                            maxHeight: '95vh', overflowY: 'auto',
-                        }} onClick={e => e.stopPropagation()}>
-
-                            <button onClick={() => { setBookingCar(null); syncCarUrl(null); }} style={{
-                                position: 'absolute', top: '0.6rem', right: t('dir') === 'rtl' ? 'auto' : '0.6rem', left: t('dir') === 'rtl' ? '0.6rem' : 'auto',
-                                background: 'rgba(255,255,255,0.05)', border: 'none',
-                                width: 26, height: 26, borderRadius: '50%', color: '#fff',
-                                fontSize: '0.8rem', cursor: 'pointer', transition: 'background 0.2s',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center'
-                            }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>
-                                ✕
-                            </button>
-
-                            <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
-                                <div style={{ fontSize: '1.4rem', marginBottom: '0.15rem' }}>🎫</div>
-                                <h2 style={{ fontWeight: 900, fontSize: '1.1rem', color: '#0055FF', marginBottom: '0.1rem' }}>{t('booking.title')}</h2>
-                                <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.75rem', margin: 0 }}>{L(bookingCar.name)}</p>
-                            </div>
-
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                                {/* Name & Phone side by side */}
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', color: 'rgba(255,255,255,0.4)', marginBottom: '0.2rem' }}>{t('booking.name')}</label>
-                                        <input
-                                            type="text" placeholder={t('booking.namePlh')}
-                                            value={customerName} onChange={e => setCustomerName(e.target.value)}
-                                            style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '0.4rem 0.6rem', color: '#fff', fontSize: '0.8rem', outline: 'none', transition: 'border 0.3s', textAlign: t('dir') === 'rtl' ? 'right' : 'left' }}
-                                            onFocus={e => e.target.style.borderColor = '#0055FF'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', color: 'rgba(255,255,255,0.4)', marginBottom: '0.2rem' }}>{t('booking.phone')}</label>
-                                        <input
-                                            type="text" placeholder="+212 ..." value={customerPhone}
-                                            onChange={e => setCustomerPhone(e.target.value)}
-                                            style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '0.4rem 0.6rem', color: '#fff', fontSize: '0.8rem', outline: 'none', direction: 'ltr', textAlign: 'left' }}
-                                            onFocus={e => e.target.style.borderColor = '#0055FF'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Start Date */}
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '0.7rem', color: 'rgba(255,255,255,0.4)', marginBottom: '0.2rem' }}>
-                                        📅 {t('booking.startDate')}
-                                    </label>
-                                    <input
-                                        type="date"
-                                        value={bookingStartDate}
-                                        min={new Date().toISOString().split('T')[0]}
-                                        onChange={e => setBookingStartDate(e.target.value)}
-                                        style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '0.4rem 0.6rem', color: '#fff', fontSize: '0.8rem', outline: 'none', direction: 'ltr', colorScheme: 'dark' }}
-                                        onFocus={e => e.target.style.borderColor = '#0055FF'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
-                                    />
-                                </div>
-
-                                {/* Number of Days */}
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '0.7rem', color: 'rgba(255,255,255,0.4)', marginBottom: '0.2rem' }}>{t('booking.daysLabel') || t('booking.days')}</label>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexDirection: t('dir') === 'rtl' ? 'row' : 'row-reverse' }}>
-                                        <button onClick={() => setBookingDays(d => Math.max(db?.promoCars?.some((p: any) => L(p.name) === L(bookingCar?.name)) ? 5 : 1, d + 1))} style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>+</button>
-                                        <div style={{ flex: 1, textAlign: 'center', fontSize: '1.15rem', fontWeight: 900, color: '#0055FF', direction: 'rtl' }}>{Math.max(db?.promoCars?.some((p: any) => L(p.name) === L(bookingCar?.name)) ? 5 : 1, bookingDays)} {lang === 'ar' ? 'يوم' : 'jours'}</div>
-                                        <button onClick={() => {
-                                            const isPromo = db?.promoCars?.some((p: any) => L(p.name) === L(bookingCar?.name));
-                                            const minDays = isPromo ? 5 : 1;
-                                            setBookingDays(d => Math.max(minDays, d - 1));
-                                        }} style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', cursor: 'pointer', fontSize: '1.2rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>−</button>
-                                    </div>
-                                    {db?.promoCars?.some((p: any) => L(p.name) === L(bookingCar?.name)) && (
-                                        <div style={{ color: '#4D88FF', fontSize: '0.65rem', marginTop: '0.2rem', textAlign: 'center', fontWeight: 700 }}>
-                                            {lang === 'ar' ? '* العرض الترويجي يتطلب كراء 5 أيام على الأقل' : '* La promotion nécessite un minimum de 5 jours'}
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Date summary + Price in one row */}
-                                {(() => {
-                                    const endD = new Date(bookingStartDate);
-                                    endD.setDate(endD.getDate() + bookingDays);
-                                    const endStr = endD.toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-                                    const startStr = new Date(bookingStartDate).toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-                                    return (
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
-                                            <div style={{ background: 'rgba(0, 85, 255,0.04)', border: '1px solid rgba(0, 85, 255,0.2)', borderRadius: 10, padding: '0.5rem 0.6rem' }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                                                    <div style={{ textAlign: 'center', flex: 1 }}>
-                                                        <div style={{ fontSize: '0.55rem', color: 'rgba(255,255,255,0.35)', fontWeight: 800, textTransform: 'uppercase', marginBottom: 1 }}>
-                                                            {lang === 'ar' ? 'الاستلام' : lang === 'fr' ? 'Départ' : 'Start'}
-                                                        </div>
-                                                        <div style={{ fontWeight: 800, color: '#0055FF', fontSize: '0.68rem' }}>{startStr}</div>
-                                                    </div>
-                                                    <div style={{ color: 'rgba(255,255,255,0.2)', fontSize: '0.8rem' }}>→</div>
-                                                    <div style={{ textAlign: 'center', flex: 1 }}>
-                                                        <div style={{ fontSize: '0.55rem', color: 'rgba(255,255,255,0.35)', fontWeight: 800, textTransform: 'uppercase', marginBottom: 1 }}>
-                                                            {lang === 'ar' ? 'الإرجاع' : lang === 'fr' ? 'Retour' : 'Return'}
-                                                        </div>
-                                                        <div style={{ fontWeight: 800, color: '#fff', fontSize: '0.68rem' }}>{endStr}</div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div style={{ background: 'rgba(0, 85, 255,0.05)', border: '1px dashed rgba(0, 85, 255,0.3)', borderRadius: 10, padding: '0.5rem 0.6rem', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                                                <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.5)', marginBottom: '0.1rem' }}>{t('booking.total')}</div>
-                                                <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0055FF' }}>{formatPrice(bookingCar.price * bookingDays)} {currency}</div>
-                                            </div>
-                                        </div>
-                                    );
-                                })()}
-
-                                <button
-                                    onClick={() => {
-                                        if (!customerName || !customerPhone) { alert(t('booking.error')); return; }
-                                        const isPromo = db?.promoCars?.some((p: any) => L(p.name) === L(bookingCar?.name));
-                                        const actualDays = Math.max(isPromo ? 5 : 1, bookingDays);
-                                        const endD = new Date(bookingStartDate);
-                                        endD.setDate(endD.getDate() + actualDays);
-                                        const fmtDate = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                                        const msg = encodeURIComponent(t('booking.whatsapp')
-                                            .replace('{car}', L(bookingCar.name))
-                                            .replace('{name}', customerName)
-                                            .replace('{phone}', customerPhone)
-                                            .replace('{startDate}', fmtDate(new Date(bookingStartDate)))
-                                            .replace('{endDate}', fmtDate(endD))
-                                            .replace('{days}', bookingDays.toString())
-                                            .replace('{price}', `${formatPrice(bookingCar.price * bookingDays)} ${currency}`)
-                                        );
-                                        const targetPhone = db?.socialLinks?.whatsapp || db.phones.phone1;
-                                        window.open(`https://wa.me/${targetPhone}?text=${msg}`, '_blank');
-                                        setBookingCar(null);
-                                    }}
-                                    style={{ padding: '0.6rem', borderRadius: 10, border: 'none', background: 'linear-gradient(45deg,#0033A0,#0055FF)', color: '#fff', fontWeight: 800, fontSize: '0.85rem', cursor: 'pointer', boxShadow: '0 6px 14px rgba(0, 85, 255,0.2)', transition: 'all 0.3s' }}
-                                    onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
-                                    onMouseLeave={e => e.currentTarget.style.transform = ''}
-                                >
-                                    {t('booking.submit')}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )
-            }
+            {bookingCar && (
+                <BookingFlow
+                    car={bookingCar}
+                    brandName={brandName}
+                    whatsappPhone={whatsappPhone}
+                    currency={currency}
+                    lang={lang}
+                    formatPrice={formatPrice}
+                    resolveCarName={L}
+                    officeAddress={settings.address || locationLabel}
+                    cityLabel={locationLabel}
+                    agencies={bookingAgencies}
+                    deliveryEnabled={settings.bookingDeliveryEnabled}
+                    onClose={() => {
+                        setBookingCar(null);
+                        syncCarUrl(null);
+                    }}
+                />
+            )}
 
 
             {/* ═══════════════════ CAR FOR SALE DETAIL MODAL ═══════════════════ */}
@@ -1318,9 +1320,9 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                 }}>✕</button>
 
                                 {/* Hero Image */}
-                                <div style={{ position: 'relative', height: 280 }}>
+                                <div style={{ position: 'relative', minHeight: 280, aspectRatio: '16 / 9', background: '#0a0a0a' }}>
                                     {allImgs.length > 0 ? (
-                                        <img src={allImgs[0].startsWith('http') ? allImgs[0] : IMAGE_BASE + allImgs[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                        <img src={allImgs[0].startsWith('http') ? allImgs[0] : IMAGE_BASE + allImgs[0]} alt="" decoding="async" width={1600} height={1000} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                     ) : (
                                         <div style={{ width: '100%', height: '100%', background: '#0a0a0a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#333', fontSize: '4rem' }}>🏷️</div>
                                     )}
@@ -1395,7 +1397,7 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                                             <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.3)', fontWeight: 800, marginBottom: '0.5rem' }}>📸 {lang === 'ar' ? 'صور إضافية' : 'Photos'} ({allImgs.length})</div>
                                             <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
                                                 {allImgs.map((img: string, idx: number) => (
-                                                    <img key={idx} src={img.startsWith('http') ? img : IMAGE_BASE + img} alt="" style={{
+                                                    <img key={idx} src={img.startsWith('http') ? img : IMAGE_BASE + img} alt="" loading="lazy" decoding="async" width={1600} height={1000} style={{
                                                         width: 90, height: 64, objectFit: 'cover', borderRadius: 10, flexShrink: 0,
                                                         border: '2px solid rgba(34,197,94,0.2)', cursor: 'pointer', transition: 'all 0.2s'
                                                     }}
@@ -1461,8 +1463,12 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                 }
 
                 @media (max-width: 1150px) {
+                  .site-nav { padding: 0.55rem 0 !important; }
+                  .site-nav-inner { padding: 0 1rem !important; }
+                  .mobile-menu-drawer { padding: 1rem 1rem 1.5rem !important; }
+                  .fleet-quick-nav { display: none !important; }
                   .desktop-nav { display: none !important; }
-                  .mobile-toggle { display: flex !important; }
+                  .mobile-toggle { display: flex !important; width: 42px !important; height: 42px !important; border-radius: 10px !important; }
                   .process-line { display: none; }
                   .hide-on-mobile { display: none !important; }
                   
@@ -1511,6 +1517,9 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                   .promo-card-info .specs-box { display: none !important; }
                   .promo-card-info button { padding: 0.65rem !important; font-size: 0.75rem !important; margin-top: auto !important; }
                   .promo-badge { font-size: 0.5rem !important; padding: 2px 20px !important; top: 10px !important; right: -25px !important; }
+                  .catalog-page-section { padding-top: 6rem !important; }
+                  .catalog-page-heading { margin-bottom: 2rem !important; }
+                  .catalog-page-pill { font-size: 0.76rem !important; }
                    
                   .why-us-flex { flex-direction: column !important; gap: 2.5rem !important; }
                   .why-us-flex > div { flex: 1 1 100% !important; }
@@ -1525,6 +1534,31 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
 
                 /* ─── PHONE-SPECIFIC OVERRIDES (≤600px) ─── */
                 @media (max-width: 600px) {
+                  .site-nav-inner { padding: 0 0.75rem !important; }
+                  .mobile-menu-drawer { padding: 0.9rem 0.85rem 1.25rem !important; }
+                  .floating-socials {
+                    bottom: 1rem !important;
+                    left: 50% !important;
+                    right: auto !important;
+                    transform: translateX(-50%);
+                    flex-direction: row !important;
+                    gap: 0.75rem !important;
+                    padding: 0.45rem 0.6rem;
+                    border-radius: 999px;
+                    background: rgba(4, 8, 19, 0.72);
+                    backdrop-filter: blur(14px);
+                    border: 1px solid rgba(255,255,255,0.08);
+                    box-shadow: 0 16px 32px rgba(0,0,0,0.28);
+                  }
+                  .floating-social-button {
+                    width: 46px !important;
+                    height: 46px !important;
+                  }
+                  .floating-social-button--whatsapp {
+                    width: 52px !important;
+                    height: 52px !important;
+                    font-size: 1.35rem !important;
+                  }
                   section { padding: 2.5rem 0.6rem !important; }
                   
                   .hero-content { padding: 120px 1rem 40px !important; }
@@ -1556,6 +1590,42 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                   .promo-card-info { padding: 0.5rem !important; }
                   .promo-card-info h3 { font-size: 0.75rem !important; min-height: 2.2em !important; margin-bottom: 4px !important; }
                   .promo-card-info button { padding: 0.5rem !important; font-size: 0.7rem !important; }
+                  .sale-page-grid,
+                  .promo-page-grid {
+                    grid-template-columns: 1fr !important;
+                    max-width: 420px !important;
+                    margin: 0 auto !important;
+                  }
+                  .sale-page-grid .fleet-card,
+                  .promo-page-grid .promo-card {
+                    border-radius: 18px !important;
+                  }
+                  .sale-page-grid .fleet-card-img,
+                  .promo-page-grid .promo-card-img {
+                    height: 190px !important;
+                  }
+                  .sale-page-grid .fleet-card-info,
+                  .promo-page-grid .promo-card-info {
+                    padding: 0.95rem !important;
+                  }
+                  .catalog-page-section {
+                    padding-top: 5.4rem !important;
+                  }
+                  .catalog-page-heading {
+                    align-items: flex-start !important;
+                    margin-bottom: 1.6rem !important;
+                  }
+                  .catalog-page-heading .section-title {
+                    font-size: clamp(2rem, 10vw, 2.6rem) !important;
+                  }
+                  .catalog-page-heading .section-lead {
+                    font-size: 0.94rem !important;
+                    line-height: 1.7 !important;
+                  }
+                  .catalog-page-pill {
+                    font-size: 0.72rem !important;
+                    width: fit-content !important;
+                  }
 
                   .services-grid { grid-template-columns: 1fr !important; }
                   
@@ -1567,6 +1637,21 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
 
                 /* ─── VERY SMALL PHONES (≤420px) ─── */
                 @media (max-width: 420px) {
+                  .site-nav-inner { padding: 0 0.65rem !important; }
+                  .floating-socials {
+                    bottom: 0.75rem !important;
+                    gap: 0.55rem !important;
+                    padding: 0.35rem 0.45rem;
+                  }
+                  .floating-social-button {
+                    width: 42px !important;
+                    height: 42px !important;
+                  }
+                  .floating-social-button--whatsapp {
+                    width: 46px !important;
+                    height: 46px !important;
+                    font-size: 1.2rem !important;
+                  }
                   .hero-content h1 { font-size: 1.8rem !important; }
                   .hero-content p { font-size: 0.82rem !important; }
                   h2 { font-size: 1.4rem !important; }
@@ -1575,7 +1660,21 @@ export default function FleetPage({ carSlug }: { carSlug?: string }) {
                   .fleet-card-info { padding: 0.8rem !important; }
                   .fleet-card-info h3 { font-size: 0.92rem !important; }
                   .fleet-card-info .btn-row button { font-size: 0.75rem !important; height: 38px !important; }
-                  
+                  .sale-page-grid,
+                  .promo-page-grid {
+                    max-width: 100% !important;
+                  }
+                  .catalog-page-heading .section-title {
+                    font-size: 1.9rem !important;
+                  }
+                  .catalog-page-heading .section-lead {
+                    font-size: 0.86rem !important;
+                  }
+                  .catalog-page-pill {
+                    font-size: 0.68rem !important;
+                    padding: 0.5rem 0.75rem !important;
+                  }
+                   
                   .floating-wa { width: 48px !important; height: 48px !important; bottom: 1.2rem !important; right: 1rem !important; }
                 }
 

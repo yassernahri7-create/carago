@@ -13,6 +13,9 @@
     "start:website": "node website-server.cjs",
     "start:admin": "node admin-server.cjs",
     "check": "node --check website-server.cjs && node --check admin-server.cjs && node --check backend/site-store.cjs && node --check backend/server-common.cjs",
+    "smoke:admin": "node scripts/admin-smoke-test.cjs",
+    "smoke:platform": "node scripts/platform-smoke-test.cjs",
+    "smoke:reservation": "node scripts/reservation-smoke-test.cjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -27,7 +30,8 @@
     "multer": "^2.0.2",
     "playwright": "^1.58.2",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
